@@ -1,0 +1,30 @@
+name: Something doesn't work
+description: Tell me what happened
+body:
+  - type: markdown
+    attributes:
+      value: "The [troubleshooting page](https://github.com/connortrolfe/keyweight/blob/main/docs/troubleshooting.md) may have the answer already."
+  - type: dropdown
+    id: system
+    attributes:
+      label: Your system
+      options: [Windows 11, Windows 10, "Linux, Wayland", "Linux, X11"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Keyweight version
+      placeholder: 1.0.0
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you press, and what happened?
+      description: Say which game or program it was in, and which mode Keyweight was in.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: What did the event log say?
+      description: The lines at the bottom of the window. You can select and copy them.

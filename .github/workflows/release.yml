@@ -1,0 +1,89 @@
+name: Release
+
+# A tag like v1.0.0 builds both programs, tries them out, and publishes them.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    # The oldest system GitHub offers, because the program needs its glibc or a newer one.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y python3-tk python3-pip xvfb build-essential desktop-file-utils "linux-modules-extra-$(uname -r)"
+      - run: pip3 install evdev pyinstaller
+      - run: packaging/build-linux.sh
+      - name: Install it like a user would
+        run: |
+          desktop-file-validate packaging/keyweight.desktop
+          mkdir /tmp/unpacked && tar -C /tmp/unpacked --strip-components=1 -xzf dist/*.tar.gz
+          /tmp/unpacked/install.sh
+          ls -l /dev/uinput ~/.local/bin/keyweight
+          desktop-file-validate ~/.local/share/applications/keyweight.desktop
+      - name: Use the installed program as an ordinary user
+        run: sudo -u "$USER" env HOME="$HOME" KEYWEIGHT_TAKE_OVER=1 xvfb-run -a python3 tests/linux_app.py "$HOME/.local/bin/keyweight"
+      - name: Uninstall
+        run: |
+          /tmp/unpacked/install.sh --uninstall
+          test ! -e ~/.local/bin/keyweight && test ! -e /etc/udev/rules.d/99-keyweight-uinput.rules
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/*.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pyinstaller pillow
+      - run: python -m PyInstaller --clean --noconfirm packaging/keyweight.spec
+      - run: python tests/windows_app.py shots dist/Keyweight.exe
+      - name: Scan with Defender
+        shell: pwsh
+        run: |
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\dist\Keyweight.exe" -DisableRemediation
+      - run: mv dist/Keyweight.exe "dist/Keyweight-$(python -c 'import keyweight; print(keyweight.__version__)')-windows-x64.exe"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-screenshots
+          path: shots
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{linux,windows}"
+          path: files
+          merge-multiple: true
+      - run: test "v$(python3 -c 'import keyweight; print(keyweight.__version__)')" = "$GITHUB_REF_NAME"
+      - run: cd files && sha256sum * | tee SHA256SUMS
+      # Lets anyone check that a file was built here, from this code: gh attestation verify <file> -R connortrolfe/keyweight
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: files/*
+      - run: gh release create "$GITHUB_REF_NAME" files/* --title "Keyweight ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+        env:
+          GH_TOKEN: ${{ github.token }}

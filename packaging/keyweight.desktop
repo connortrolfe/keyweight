@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Keyweight
+Comment=Keep keys held down after you let go
+Exec=keyweight
+Icon=keyweight
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=keyboard;hold;key;autowalk;
+StartupWMClass=Keyweight

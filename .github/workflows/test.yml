@@ -1,0 +1,43 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y python3-tk python3-pip xvfb build-essential "linux-modules-extra-$(uname -r)"
+      - run: pip3 install pytest evdev
+      # The tests with throwaway virtual keyboards, as an ordinary user with the access the setup guide gives.
+      - run: |
+          echo 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/99-keyweight.rules
+          sudo udevadm control --reload-rules
+          sudo modprobe uinput
+          sudo udevadm trigger --settle /dev/uinput
+          sudo usermod -aG input "$USER"
+          ls -l /dev/uinput
+      - run: sudo -u "$USER" env KEYWEIGHT_KERNEL_TESTS=1 PATH="$PATH" xvfb-run -a python3 -m pytest
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pytest pillow
+      # -s because Tk on Windows now and then can't read its own files while pytest redirects the output.
+      - run: python -m pytest -s
+        env:
+          KEYWEIGHT_REAL_KEYS: "1"
+      - run: python tests/windows_app.py shots
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-screenshots
+          path: shots
