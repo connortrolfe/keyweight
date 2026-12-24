@@ -19,7 +19,7 @@ Not installed yet? Start with [Windows](setup-windows.md) or [Linux](setup-linux
 4. Let go of both. The key stays down, and a tag near the bottom right of the screen says **Holding W**.
 5. Press <kbd>W</kbd> again to release it. If you keep your finger on it, it behaves as an ordinary key press from there.
 
-The other keys work as usual during a hold, so you can steer, jump and type. The trigger does nothing during a hold.
+The other keys work as usual during a hold, so you can steer, jump and type. The trigger can't start a second hold: on its own it types as usual, so mind games that open a console with it.
 
 ## Hold several keys
 

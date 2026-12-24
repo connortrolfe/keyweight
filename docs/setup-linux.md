@@ -1,15 +1,15 @@
 # Set up on Linux
 
-For 64-bit (x86-64) systems from 2022 or later: Ubuntu 22.04, Debian 12, Fedora 36, Mint 21, any current Arch, and newer. X11 and Wayland both work.
+For 64-bit (x86-64) systems with glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36, Mint 21, any current Arch, and later ones. `ldd --version` shows yours. X11 and Wayland both work.
 
 ## Install
 
-1. Download `keyweight-1.0.0-linux-x86_64.tar.gz` from the [latest release](https://github.com/connortrolfe/keyweight/releases/latest).
+1. Download `keyweight-linux-x86_64.tar.gz` from the [latest release](https://github.com/connortrolfe/keyweight/releases/latest).
 2. In the folder with the download:
 
    ```bash
-   tar xzf keyweight-1.0.0-linux-x86_64.tar.gz
-   cd keyweight-1.0.0-linux-x86_64
+   tar xzf keyweight-linux-x86_64.tar.gz
+   cd keyweight-linux-x86_64
    ./install.sh
    ```
 
@@ -59,7 +59,7 @@ sha256sum --check --ignore-missing SHA256SUMS
 The files are built by GitHub's own machines from the code in this repository, and GitHub signs a record of that. With the [GitHub CLI](https://cli.github.com):
 
 ```bash
-gh attestation verify keyweight-1.0.0-linux-x86_64.tar.gz -R connortrolfe/keyweight
+gh attestation verify keyweight-linux-x86_64.tar.gz -R connortrolfe/keyweight
 ```
 
 ## Start it when you log in

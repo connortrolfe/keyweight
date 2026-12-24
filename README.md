@@ -16,8 +16,8 @@ Keyweight keeps keys held down after you take your hand away. Hold W, tap the tr
 
 | | Download | Then |
 |---|---|---|
-| **Windows** 10 or 11, 64-bit | [`Keyweight-1.0.0-windows-x64.exe`](https://github.com/connortrolfe/keyweight/releases/latest) | Run it. There's nothing to install, and it doesn't need administrator rights. Windows will warn that it doesn't know the program: [what to click, and why](docs/setup-windows.md). |
-| **Linux** 64-bit, X11 or Wayland | [`keyweight-1.0.0-linux-x86_64.tar.gz`](https://github.com/connortrolfe/keyweight/releases/latest) | Unpack it and run `./install.sh`, then log out and back in once. [Step by step](docs/setup-linux.md). |
+| **Windows** 10 or 11, 64-bit | [`Keyweight-windows-x64.exe`](https://github.com/connortrolfe/keyweight/releases/latest/download/Keyweight-windows-x64.exe) | Run it. There's nothing to install, and it doesn't need administrator rights. Windows will warn that it doesn't know the program: [what to click, and why](docs/setup-windows.md). |
+| **Linux** as recent as Ubuntu 22.04, 64-bit (x86-64), X11 or Wayland | [`keyweight-linux-x86_64.tar.gz`](https://github.com/connortrolfe/keyweight/releases/latest/download/keyweight-linux-x86_64.tar.gz) | Unpack it and run `./install.sh`, then log out and back in once. [Step by step](docs/setup-linux.md). |
 
 ## Use it
 
@@ -37,7 +37,7 @@ The [how-to](docs/how-to.md) covers the rest: walking and sprinting hands-free, 
 - **Shows what's held.** A small tag sits over your game while something is down. Clicks go straight through it, and it never takes the focus.
 - **Leaves the trigger alone.** It only starts a hold while you're holding something else. On its own it types as usual.
 - **Stays light.** It opens in under two seconds and uses no processor time while nothing changes.
-- **Keeps to itself.** There's no network code in it. The one file it saves is its settings.
+- **Keeps to itself.** It never goes online. The one file it saves is its settings.
 
 <p align="center">
   <img src="docs/images/window-holding.png" alt="The window while Shift and W are held" width="49%">
@@ -55,7 +55,7 @@ The [how-to](docs/how-to.md) covers the rest: walking and sprinting hands-free, 
 | | |
 |---|---|
 | [How to use it](docs/how-to.md) | Every control, with examples |
-| [Set up on Windows](docs/setup-windows.md) | Download, the SmartScreen warning, starting with Windows, removing it |
+| [Set up on Windows](docs/setup-windows.md) | Download, the warnings, starting with Windows, removing it |
 | [Set up on Linux](docs/setup-linux.md) | Install, what the permissions mean, running without them, removing it |
 | [Troubleshooting](docs/troubleshooting.md) | Keys stuck, nothing happens, one game ignores it |
 | [How it works](docs/how-it-works.md) | What happens to a key press on each system |

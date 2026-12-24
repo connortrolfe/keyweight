@@ -45,16 +45,16 @@ GitHub runs all of them on every push.
 ```bash
 pip install pyinstaller
 python -m PyInstaller packaging/keyweight.spec    # Windows: dist/Keyweight.exe
-packaging/build-linux.sh                          # Linux: dist/keyweight-<version>-linux-x86_64.tar.gz
+packaging/build-linux.sh                          # Linux: dist/keyweight-linux-x86_64.tar.gz
 ```
 
 A Linux build runs on systems with the same glibc or a newer one, so releases are built on Ubuntu 22.04.
 
 ## Release
 
-1. Set the version in `keyweight/__init__.py`, and in the file names in the README and the setup guides.
+1. Set the version in `keyweight/__init__.py`.
 2. Write `docs/releases/v<version>.md`.
-3. Push a tag: `git tag v1.0.1 && git push origin v1.0.1`.
+3. Push a tag: `git tag v1.0.2 && git push origin v1.0.2`.
 
 GitHub then builds both programs, tries them out, scans the Windows one, and publishes them with checksums and a signed build record.
 

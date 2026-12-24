@@ -51,7 +51,8 @@ jobs:
         run: |
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\dist\Keyweight.exe" -DisableRemediation
-      - run: mv dist/Keyweight.exe "dist/Keyweight-$(python -c 'import keyweight; print(keyweight.__version__)')-windows-x64.exe"
+      # No version in the name, so that links to releases/latest/download/ keep working.
+      - run: mv dist/Keyweight.exe dist/Keyweight-windows-x64.exe
         shell: bash
       - uses: actions/upload-artifact@v7
         with:

@@ -39,6 +39,7 @@ The key is still held, so it types. End the hold before you write.
 | What you see | What to do |
 |---|---|
 | "Windows protected your PC" | **More info**, then **Run anyway**. [Why it says that](setup-windows.md#why-windows-warns-about-it) |
+| Windows blocks it and there's no **Run anyway** | Probably [Smart App Control](setup-windows.md#smart-app-control) |
 | "Keyweight is already running" | It is open already. Look on the taskbar, or press <kbd>Esc</kbd>+<kbd>Q</kbd> to close it |
 | **No keyboard** | Windows refused the keyboard hook, and the event log has the error number. Restart Keyweight, and see whether a security program blocks it |
 | Your virus scanner removed it | [Check the download](setup-windows.md#check-the-download). If it matches, it is a false alarm, and you can allow the file or [run it from the source](development.md) |
