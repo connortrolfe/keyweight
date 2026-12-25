@@ -18,7 +18,7 @@ from .backend import desktop
 from .keys import key_label, sort_keys
 from .state_machine import AppState, State
 from .theme import ASSETS, DISPLAY, ENGRAVED, MEDIUM, TEXT, Theme
-from .widgets import Button, LogView, Motion, NumberEntry, Segmented, Slider
+from .widgets import Button, LogView, Motion, NumberEntry, Segmented, Slider, StateMark
 
 # The slider's ends (ms). Any other delay can still be typed.
 _DELAY_LOW, _DELAY_HIGH = 10, 500
@@ -94,6 +94,7 @@ class ControlPanel:
         canvas.pack()
         self._root.resizable(False, False)
         canvas.create_image(0, 0, image=theme.sky, anchor="nw")
+        self._mark = StateMark(canvas, theme, side + 20, 18)
         self._weight_motion = Motion(canvas)
         self._light_motion = Motion(canvas)
         self._light = 0  # how far the stars are lit, 0 to _LIGHT_FRAMES
@@ -337,16 +338,16 @@ class ControlPanel:
         self.call_soon(update)
 
     def _show_state(self) -> None:
-        """Update the badge and the open sky from the hold state and keyboard count."""
+        """Update the top bar and the open sky from the hold state and keyboard count."""
         self._canvas.delete("stage")
         self._weight_motion.stop()
         x, state = self._theme.layout["side"] + 28, self._app_state
         if self._problem:
-            self._badge("bad", "Not working")
+            self._name_state("bad", "Not working")
             self._message(x, *self._problem)
         elif state.state == State.ACTIVE:
             strobe, tags = state.mode == "strobe", ("stage", "held")
-            self._badge("on", "Strobing" if strobe else "Holding")
+            self._name_state("tap" if strobe else "hold", "Strobing" if strobe else "Holding")
             self._write(f"Tapping every {state.delay_ms} ms" if strobe else "Held down",
                         x, 92, "text-primary", DISPLAY, 22, tag=tags)
             bottom = self._draw_caps(sort_keys(state.held_keys), x, 118)
@@ -357,26 +358,20 @@ class ControlPanel:
             down = (layout["top"] + layout["log"]) / 2 - (92 + bottom + 26) / 2
             self._canvas.move("held", 0, self._theme.px(down))
         elif self._keyboard_count == 0:
-            self._badge("bad", "No keyboard")
+            self._name_state("bad", "No keyboard")
             self._message(x, "No keyboard to use", desktop.NO_KEYBOARD)
         else:
-            self._badge("ready", "Ready" if self._keyboard_count else "Starting")
+            self._name_state("ready", "Ready" if self._keyboard_count else "Starting")
             self._write("Nothing held", x, 146, "text-primary", DISPLAY, 22, tag="stage")
             self._flow(["Hold any keys, tap", [key_label(self._trigger_key)], "and let go. "
                         "They stay down until you press one of them again."],
                        x, 184, "text-secondary", TEXT, 14, "stage", width=280)
 
-    def _badge(self, kind: str, text: str) -> None:
-        """Show the state in one word, in the top bar."""
-        theme, name = self._theme, f"badge-{kind}"
-        x, y, margin = theme.layout["side"] + 20, 15, theme.margin(name)
-        width = round(theme.measure(MEDIUM, 12, text)) + 29
-        self._canvas.create_image(
-            theme.px(x - margin), theme.px(y - margin), anchor="nw", tags="stage",
-            image=theme.picture(name, width),
-        )
-        colour = {"ready": "text-secondary", "on": "accent-light", "bad": "color-danger-text"}[kind]
-        self._write(text, x + 20, y + 11, colour, MEDIUM, 12, tag="stage")
+    def _name_state(self, kind: str, text: str) -> None:
+        """Show the state in the top bar: its mark (see StateMark), and a word or two."""
+        self._mark.show(kind)
+        # The word is plain text: only the mark has a colour.
+        self._write(text, self._theme.layout["side"] + 44, 26, "text-primary", MEDIUM, 14, tag="stage")
 
     def _message(self, x: float, title: str, advice: str) -> None:
         """Write a title and what to do about it on the open sky."""

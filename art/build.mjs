@@ -40,6 +40,37 @@ const LAYOUT = {
 };
 
 /**
+ * The mark before the word that says how things are ("Holding"): one ring, and what is inside it is the state. Every state
+ * has the same parts, so one can turn into any other: disc is the disc's radius, wedge how many hundredths of the ring's
+ * inside are filled, clockwise from the top, and slash how long the line across it is. The program names them in the same
+ * order (widgets.py), and has the same number of steps.
+ */
+const STATES = {
+  ready: { colour: "text-muted", disc: 0, wedge: 0, slash: 0 },
+  hold: { colour: "accent-light", disc: 3.85, wedge: 0, slash: 0 },
+  tap: { colour: "accent-light", disc: 0, wedge: 50, slash: 0 },
+  bad: { colour: "color-danger-text", disc: 0, wedge: 0, slash: 13 },
+};
+const STATE_STEPS = 16;
+
+/** Draw state a on its way to state b: part of 0 is a, 1 is b. What leaves goes first and what comes starts later, so the two are never both at full size. */
+function stateMark(a, b, part) {
+  const between = (key) => {
+    const from = STATES[a][key], to = STATES[b][key], p = to < from ? Math.min(1, part / 0.7) : Math.max(0, (part - 0.3) / 0.7);
+    return from + (to - from) * p;
+  };
+  const disc = between("disc"), wedge = between("wedge"), slash = between("slash");
+  // Each part is left out at nothing: a line of no length would still show its round ends.
+  return `<svg viewBox="0 0 16 16" style="color:color-mix(in srgb, var(--${STATES[b].colour}) ${part * 100}%, var(--${STATES[a].colour}))">
+    <circle class="line" cx="8" cy="8" r="6.2" stroke-width="1.6"/>
+    ${wedge ? `<circle class="line" cx="8" cy="8" r="3.1" stroke-width="6.2" pathLength="100" stroke-dasharray="${wedge} 200" transform="rotate(-90 8 8)"/>` : ""}
+    ${disc ? `<circle cx="8" cy="8" r="${disc}"/>` : ""}
+    ${slash ? `<rect x="${8 - slash / 2}" y="7.15" width="${slash}" height="1.7" rx=".85" transform="rotate(-45 8 8)"/>` : ""}</svg>`;
+}
+/** Every pair of states once, as [a, b]; the program plays a pair backwards for the way back. */
+const PAIRS = Object.keys(STATES).flatMap((a, i, all) => all.slice(i + 1).map((b) => [a, b]));
+
+/**
  * The controls: [class in art.css, width, height, margin, cut]. The margin is room for a shadow or a glow. `cut` is how
  * much of each end keeps its shape when the control is made wider; without one it has a single size.
  */
@@ -53,7 +84,7 @@ const SPRITES = {
   track: ["track", 20, 6, 2, 5], "track-off": ["track off", 20, 6, 2, 5], fill: ["fill", 20, 6, 2, 5], "fill-off": ["fill off", 20, 6, 2, 5],
   thumb: ["thumb", 18, 18, 8, 0], "thumb-off": ["thumb off", 18, 18, 8, 0],
   kbd: ["chip", 40, 20, 4, 8], chip: ["chip", 40, 28, 8, 12], "chip-wait": ["chip wait", 40, 28, 8, 12],
-  "badge-ready": ["badge badge-default badge-dot", 40, 22, 6, 17], "badge-on": ["badge badge-accent badge-dot", 40, 22, 6, 17], "badge-bad": ["badge badge-danger badge-dot", 40, 22, 6, 17],
+  ...Object.fromEntries(PAIRS.flatMap(([a, b]) => Array.from({ length: STATE_STEPS + 1 }, (_, i) => [`state-${a}-${b}-${i}`, ["state", 16, 16, 0, 0]]))), // put in below too
   cap: ["cap", 64, 64, 30, 22],
   ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`weight-${i}`, [`weight drop-${i}`, 50, 50, 24, 0]])),
   hud: ["hud", 60, 34, 0, 27], "hud-layout": ["hud layout", 60, 34, 0, 27],
@@ -108,6 +139,7 @@ const server = await serve(), browser = await chromium.launch(), origin = `http:
 const map = JSON.parse(execFileSync("python3", [path.join(KIT, "tools/python-map.py"), path.join(REPO, "keyweight")], { encoding: "utf8" })); // the sky is this program's own: its functions are the stars
 const stars = layOut(map, (await import(pathToFileURL(path.join(KIT, "night-sky.js")))).unit);
 const lit = Object.fromEntries(["continuous", "strobe"].map((mode) => [mode, stars.lit(mode, LAYOUT.lit)]));
+const states = Object.fromEntries(PAIRS.flatMap(([a, b]) => Array.from({ length: STATE_STEPS + 1 }, (_, i) => [`state-${a}-${b}-${i}`, stateMark(a, b, i / STATE_STEPS)])));
 const sheet = pack();
 let colours;
 for (const scale of [1, 2]) {
@@ -118,20 +150,21 @@ for (const scale of [1, 2]) {
   const page = await browser.newPage({ viewport: { width: sheet.size[0], height: sheet.size[1] }, deviceScaleFactor: scale });
   page.on("pageerror", (e) => { throw e; });
   await page.goto(origin);
-  colours = await page.evaluate(async ({ at, sprites, names, lit }) => {
+  colours = await page.evaluate(async ({ at, sprites, names, lit, states }) => {
     const { markPaths } = await import("/constellations.js");
     document.body.className = "sheet";
     for (const [name, [x, y, , , m]] of Object.entries(at)) {
       const [cls, w, h] = sprites[name], el = document.createElement("div");
       el.className = cls; el.style.cssText = `left:${x + m}px;top:${y + m}px;width:${w}px;height:${h}px`;
       if (name === "mark") el.innerHTML = `<svg viewBox="2 2 24 24">${markPaths("libra")}</svg>`;
+      if (states[name]) el.innerHTML = states[name];
       if (name.startsWith("lit-")) el.innerHTML = lit[name.split("-")[1]];
       document.body.append(el);
     }
     // Tk wants #rrggbb, whatever notation the browser hands back; a canvas turns any of them into that.
     const css = getComputedStyle(document.documentElement), pen = document.createElement("canvas").getContext("2d");
     return Object.fromEntries(names.map((n) => { pen.fillStyle = css.getPropertyValue(`--${n}`).trim(); return [n, pen.fillStyle]; }));
-  }, { at: sheet.at, sprites: SPRITES, names: COLOURS, lit });
+  }, { at: sheet.at, sprites: SPRITES, names: COLOURS, lit, states });
   await page.screenshot({ path: path.join(dir, "sheet.png"), omitBackground: true });
   await page.close();
 

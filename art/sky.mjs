@@ -8,7 +8,7 @@
 const AT = {
   KeyRouter: [692, 104, 40], KeyStateTracker: [603, 98, 24], StateMachine: [640, 184, 44], KeySimulator: [714, 246, 33], OverlayWindow: [604, 268, 32],
   ControlPanel: [134, 416, 56], Theme: [44, 104, 34], Button: [216, 34, 30], Segmented: [226, 132, 26], Slider: [110, 236, 34], NumberEntry: [50, 186, 26], Control: [214, 300, 32],
-  Motion: [540, 26, 16], keys: [470, 26, 24], app: [612, 24, 10], config: [396, 28, 10], LogView: [420, 334, 26], theme: [560, 334, 10], widgets: [640, 336, 6], simulator: [30, 300, 6], overlay: [24, 250, 6],
+  Motion: [540, 26, 16], StateMark: [500, 334, 14], keys: [470, 26, 24], app: [612, 24, 10], config: [396, 28, 10], LogView: [420, 334, 26], theme: [560, 334, 10], widgets: [640, 336, 6], simulator: [30, 300, 6], overlay: [24, 250, 6],
 };
 /** The groups on the open sky. */
 const OPEN = ["KeyRouter", "KeyStateTracker", "StateMachine", "KeySimulator", "OverlayWindow"];

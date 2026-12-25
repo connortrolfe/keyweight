@@ -54,6 +54,68 @@ def ease_out(t: float) -> float:
     return 1 - (1 - t) ** 4
 
 
+class StateMark:
+    """
+    The mark before the word that says how things are.
+
+    It is one ring, and what is inside it is the state: nothing (ready), a disc
+    (hold), half of it filled (tap), or a line across it (bad). So one state
+    turns into another instead of being swapped for it. Tk can't draw the steps
+    between two states smoothly, so they are pictures too: each pair of states
+    has them once, and the way back plays them backwards.
+    """
+
+    # Both as in art/build.mjs, which draws them.
+    _KINDS = ("ready", "hold", "tap", "bad")
+    _STEPS = 16
+    # Most of it is over in half of this, since it slows down towards the end.
+    _MS = 400
+
+    def __init__(self, canvas: tk.Canvas, theme: Theme, x: float, y: float) -> None:
+        """Make a mark 16 pixels across with its corner at (x, y). It is hidden until show()."""
+        self._canvas, self._theme = canvas, theme
+        self._motion = Motion(canvas)
+        self._item = canvas.create_image(theme.px(x), theme.px(y), anchor="nw", state="hidden")
+        self._kind: Optional[str] = None
+        # Where it is: this many steps from the first state to the second.
+        self._pair, self._step = ("ready", "ready"), 0
+
+    def show(self, kind: Optional[str]) -> None:
+        """Turn into another state; None hides the mark. What was hidden shows its state at once."""
+        if kind == self._kind:
+            return
+        was, self._kind = self._kind, kind
+        self._motion.stop()
+        if kind is None:
+            self._canvas.itemconfigure(self._item, state="hidden")
+            return
+        if was is None:
+            self._pair = self._pair_with(kind, "ready" if kind != "ready" else "hold")
+            self._draw(self._pair.index(kind) * self._STEPS)
+            self._canvas.itemconfigure(self._item, state="normal")
+            return
+        if kind not in self._pair:
+            # A third state, perhaps halfway through a change: go on from the nearer end.
+            near = self._pair[round(self._step / self._STEPS)]
+            self._pair = self._pair_with(kind, near)
+            self._step = self._pair.index(near) * self._STEPS
+        start, end = self._step, self._pair.index(kind) * self._STEPS
+        self._motion.play(self._MS, lambda t: self._draw(round(start + (end - start) * ease_out(t))))
+
+    def _pair_with(self, kind: str, other: str) -> tuple[str, str]:
+        """Return two states in the order their pictures have them."""
+        first, second = sorted((kind, other), key=self._KINDS.index)
+        return first, second
+
+    def _draw(self, step: int) -> None:
+        """Show one step of the current pair."""
+        self._step = step
+        first, second = self._pair
+        self._canvas.itemconfigure(
+            self._item, image=self._theme.picture(f"state-{first}-{second}-{step}")
+        )
+
+
 class Control(tk.Canvas):
     """
     A canvas at (x, y) in the window showing the background behind it.

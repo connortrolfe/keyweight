@@ -15,6 +15,7 @@ from .backend import desktop
 from .keys import keys_label
 from .state_machine import AppState, State
 from .theme import MEDIUM, Theme
+from .widgets import StateMark
 
 
 def _pill(width: int, height: int) -> list[tuple[int, int, int, int]]:
@@ -88,6 +89,7 @@ class OverlayWindow:
         )
         self._face.pack(fill=tk.BOTH, expand=True)
         self._pill_item = self._face.create_image(0, 0, anchor="nw")
+        self._mark = StateMark(self._face, theme, 12, (self._HEIGHT - 16) // 2)
         self._text_item = self._face.create_text(
             0, self._height // 2, anchor="w", fill=theme.colours["text-primary"],
             font=theme.font(MEDIUM, 13),
@@ -129,6 +131,7 @@ class OverlayWindow:
         active = self._state.state == State.ACTIVE
         if not active and not self._layout_mode:
             self._window.withdraw()
+            self._mark.show(None)
             if self._raise_job is not None:
                 self._window.after_cancel(self._raise_job)
                 self._raise_job = None
@@ -142,8 +145,11 @@ class OverlayWindow:
             text, face = f"{verb} {keys_label(self._state.held_keys)}", "hud"
             if len(text) > self._MAX_TEXT:
                 text = text[:self._MAX_TEXT - 1].rstrip(" +") + "…"
-        # Room for the dot on the left; a tag to drag has none.
-        before = 18 if self._layout_mode else 30
+        # Room for the mark on the left; a tag to drag has none.
+        before = 18 if self._layout_mode else 36
+        self._mark.show(
+            None if self._layout_mode else "hold" if self._state.mode == "continuous" else "tap"
+        )
         width = round(theme.measure(MEDIUM, 13, text)) + before + 18
         self._width = theme.px(width)
         self._face.itemconfigure(self._pill_item, image=theme.picture(face, width))

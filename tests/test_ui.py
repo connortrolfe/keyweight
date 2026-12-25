@@ -12,6 +12,7 @@ import pytest
 from keyweight.gui import ControlPanel
 from keyweight.overlay import OverlayWindow
 from keyweight.state_machine import AppState, State
+from keyweight.widgets import StateMark
 
 try:
     tk.Tk().destroy()
@@ -50,6 +51,16 @@ def shown(panel, tag):
     """Return the texts on the background with this tag, in the order they were drawn."""
     canvas = panel._canvas
     return [canvas.itemcget(i, "text") for i in canvas.find_withtag(tag) if canvas.type(i) == "text"]
+
+
+def marked(mark):
+    """Return which state a mark shows, or None while it is hidden or between two."""
+    if mark._canvas.itemcget(mark._item, "state") == "hidden":
+        return None
+    part = mark._step / mark._STEPS
+    image = mark._theme.picture(f"state-{'-'.join(mark._pair)}-{mark._step}")
+    assert mark._canvas.itemcget(mark._item, "image") == str(image)
+    return mark._pair[int(part)] if part in (0, 1) else None
 
 
 def shape_rects(window, kind):
@@ -122,9 +133,46 @@ def test_status_shows_missing_keyboard(panel):
     panel.show_keyboard_count(0)
     settle(panel)
     assert shown(panel, "stage")[0] == "No keyboard"
+    settle(panel, 0.6)
+    assert marked(panel._mark) == "bad"
     panel.show_keyboard_count(1)
     settle(panel)
     assert shown(panel, "stage")[0] == "Ready"
+    settle(panel, 0.6)
+    assert marked(panel._mark) == "ready"
+
+
+def test_a_mark_turns_from_any_state_into_any_other(panel, monkeypatch):
+    """It has to end on the right picture, also when it is changed again halfway."""
+    monkeypatch.setattr(StateMark, "_MS", 80)
+    mark = StateMark(panel._canvas, panel.get_theme(), 0, 0)
+    assert marked(mark) is None
+    for first in StateMark._KINDS:
+        for second in StateMark._KINDS:
+            mark.show(None)
+            mark.show(first)
+            assert marked(mark) == first and mark._motion._job is None, "it must not move in"
+            mark.show(second)
+            settle(panel, 0.03)
+            for last in (*StateMark._KINDS, second):
+                mark.show(last)
+                settle(panel, 0.03)
+            settle(panel, 0.2)
+            assert marked(mark) == second and mark._motion._job is None
+
+
+def test_a_mark_turns_back_from_where_it_is(panel):
+    """A short tap on the trigger must not make it jump to the end and back."""
+    mark = StateMark(panel._canvas, panel.get_theme(), 0, 0)
+    mark.show("ready")
+    mark.show("hold")
+    while mark._step < 4:
+        settle(panel, 0.01)
+    before = mark._step
+    mark.show("ready")
+    assert before >= mark._step > 0
+    settle(panel, 0.6)
+    assert marked(mark) == "ready"
 
 
 def test_capture_button(panel):
@@ -196,7 +244,7 @@ def test_held_keys_are_shown(panel):
     settle(panel, 0.6)
     texts = shown(panel, "stage")
     assert texts[0] == "Holding" and texts.index("Shift") < texts.index("W")
-    assert panel._light == 4
+    assert panel._light == 4 and marked(panel._mark) == "hold"
     many = {"shift", "ctrl", "page up", "page down", "backspace", "num enter", "a", "b", "c", "d"}
     panel.show_state(AppState(State.ACTIVE, many, "strobe", 90))
     settle(panel)
@@ -206,7 +254,7 @@ def test_held_keys_are_shown(panel):
     assert f"+{len(many) - caps}" in texts
     panel.show_state(IDLE)
     settle(panel, 0.6)
-    assert panel._light == 0 and not shown(panel, "held")
+    assert panel._light == 0 and not shown(panel, "held") and marked(panel._mark) == "ready"
 
 
 def test_nothing_runs_when_idle(panel):
@@ -245,12 +293,18 @@ def test_overlay_visibility_and_click_through(panel):
     assert win.winfo_viewable() and is_click_through(overlay)
     assert is_a_pill(overlay)
     assert overlay._face.itemcget(overlay._text_item, "text") == "Holding Shift + W"
+    assert marked(overlay._mark) == "hold"
     overlay.set_layout_mode(True)
     settle(panel)
+    assert marked(overlay._mark) is None
     assert not is_click_through(overlay)
     overlay.set_layout_mode(False)
     settle(panel)
     assert win.winfo_viewable() and is_click_through(overlay)
+    overlay.show_state(IDLE)
+    settle(panel)
+    overlay.show_state(AppState(State.ACTIVE, {"e"}, "strobe", 90))
+    assert marked(overlay._mark) == "tap"
     overlay.show_state(IDLE)
     settle(panel)
     assert not win.winfo_viewable() and overlay._raise_job is None
