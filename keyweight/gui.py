@@ -23,7 +23,7 @@ from .widgets import Button, LogView, Motion, NumberEntry, Segmented, Slider
 # The slider's ends (ms). Any other delay can still be typed.
 _DELAY_LOW, _DELAY_HIGH = 10, 500
 
-# How the kept-down keys come in: the weights land, then the scales light up.
+# How the kept-down keys come in: the weights land, then the stars light up.
 _DROP_FRAMES = 5
 _DROP_MS = 190
 _LIGHT_FRAMES = 4
@@ -76,8 +76,6 @@ class ControlPanel:
         self._show_trigger()
         self._show_state()
 
-        # The sky follows the clock, looked at only when the user comes back.
-        self._root.bind("<FocusIn>", lambda _e: self._theme.update_sky())
         self._root.bind("<ButtonPress-1>", self._on_click)
         desktop.style_frame(self._root, self._theme.colours["bg-surface"])
         self._root.deiconify()
@@ -98,9 +96,10 @@ class ControlPanel:
         canvas.create_image(0, 0, image=theme.sky, anchor="nw")
         self._weight_motion = Motion(canvas)
         self._light_motion = Motion(canvas)
-        self._light = 0  # how far the scales are lit, 0 to _LIGHT_FRAMES
-        libra_x, libra_y, _size = layout["libra"]
-        self._libra_item = canvas.create_image(px(libra_x), px(libra_y), anchor="center")
+        self._light = 0  # how far the stars are lit, 0 to _LIGHT_FRAMES
+        self._lit_mode = "continuous"  # whose stars those are
+        lit_x, lit_y, _width, _height = layout["lit"]
+        self._lit_item = canvas.create_image(px(lit_x), px(lit_y), anchor="nw")
 
         canvas.create_image(px(left - 1), px(18), image=theme.picture("mark"), anchor="nw")
         self._write("Keyweight", left + 36, 32, "text-primary", DISPLAY, 18)
@@ -319,7 +318,7 @@ class ControlPanel:
         self._app_state = app_state
         self._show_state()
         if app_state.state != was:
-            self._light_scales(app_state.state == State.ACTIVE)
+            self._light_stars(app_state)
 
     def show_problem(self, title: str, advice: str) -> None:
         """Say why nothing can work, in place of the hold state. GUI thread only."""
@@ -435,9 +434,16 @@ class ControlPanel:
         self._weight_motion.play(_DROP_MS, drop)
         return y + cap
 
-    def _light_scales(self, on: bool) -> None:
-        """Light the constellation while something is held, or let it go dark."""
-        start, end = self._light, _LIGHT_FRAMES if on else 0
+    def _light_stars(self, app_state: AppState) -> None:
+        """
+        Light the program's own functions that a hold runs through, or let them go dark.
+
+        The stars are this program's functions. Continuous and strobe end in
+        different ones, so each mode has its own picture.
+        """
+        start, end = self._light, _LIGHT_FRAMES if app_state.state == State.ACTIVE else 0
+        if end:  # going dark, the ones that were lit fade, whatever the mode is now
+            self._lit_mode = app_state.mode
 
         def draw(t: float) -> None:
             """Show it part of the way there."""
@@ -445,7 +451,8 @@ class ControlPanel:
             if level != self._light:
                 self._light = level
                 self._canvas.itemconfigure(
-                    self._libra_item, image=self._theme.picture(f"libra-{level}") if level else ""
+                    self._lit_item,
+                    image=self._theme.picture(f"lit-{self._lit_mode}-{level}") if level else "",
                 )
 
         self._light_motion.play(_LIGHT_MS, draw)

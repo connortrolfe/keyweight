@@ -34,7 +34,7 @@ During a hold, Keyweight also sends the held keys again 20 times a second, as a 
 
 ## The window
 
-It's plain Tk, which can't draw soft shadows or a night sky. So the look is drawn ahead of time, and the program only shows pictures ([`theme.py`](../keyweight/theme.py)). That's why it uses no processor time while nothing changes. The sky follows the clock: dusk, night, deep night and dawn.
+It's plain Tk, which can't draw smooth round corners or small stars. So the look is drawn ahead of time, and the program only shows pictures ([`theme.py`](../keyweight/theme.py)). That's why it uses no processor time while nothing changes. The stars behind it are Keyweight's own functions, and the thin lines are the calls between them. When a hold starts, the main ones it runs through light up.
 
 The overlay is a second window without a frame. On both systems it's cut to the shape of the tag, stays on top, and lets clicks through.
 

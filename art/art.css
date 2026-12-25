@@ -26,31 +26,34 @@ html, body { margin: 0; background: transparent; }
 /* The dot sits in the left end, which keeps its shape. */
 .sheet > .badge { justify-content: flex-start; padding-left: 8px; }
 
-/* A held keycap: pressed, with a line of the accent round it. */
-.cap { background: var(--bg-elevated); border-radius: 9px; box-shadow: inset 0 -2px 0 var(--bg-surface), 0 0 0 1px var(--accent-light), 0 0 26px color-mix(in srgb, var(--accent) 38%, transparent); }
-/* The weight, from in the air (0) to down (4). */
+/* A held keycap: one line of the accent says that it's down. */
+.cap { background: var(--bg-elevated); border: 1px solid var(--accent-light); border-radius: 9px; }
+/* The weight, one plain colour with a turned ring and a slot, from in the air (0) to down (4). */
 .weight { border-radius: 50%;
   background: linear-gradient(var(--metal-deep), var(--metal-deep)) 50% 0 / 10% 27% no-repeat,
-    radial-gradient(circle, transparent 0 56%, color-mix(in srgb, var(--metal-deep) 65%, var(--metal-mid)) 57% 60.5%, transparent 61.5%),
-    linear-gradient(145deg, var(--metal-light), var(--metal-mid) 52%, color-mix(in srgb, var(--metal-mid) 72%, var(--metal-deep)));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 8px rgb(0 0 0 / 0.65); }
+    radial-gradient(circle, transparent 0 57%, color-mix(in srgb, var(--metal-deep) 55%, var(--metal-mid)) 58% 60.5%, transparent 61.5%),
+    var(--metal-mid); }
 .drop-0 { transform: scale(1.72); opacity: 0.3; } .drop-1 { transform: scale(1.5); opacity: 0.65; } .drop-2 { transform: scale(1.28); } .drop-3 { transform: scale(1.1); }
 
 /* The tag over a game. No shadow or see-through edge: its window is cut to this outline. */
-.hud { background: radial-gradient(circle at 17px 50%, var(--accent-light) 3.2px, color-mix(in srgb, var(--accent) 45%, transparent) 4px, transparent 9px), var(--bg-overlay); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--bg-overlay)); border-radius: 17px; }
+.hud { background: radial-gradient(circle at 17px 50%, var(--accent-light) 2.8px, transparent 3.4px), var(--bg-overlay); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--bg-overlay)); border-radius: 17px; }
 .hud.layout { background: var(--accent-deep); border: 1px solid var(--accent-light); }
 
-.mark { color: var(--accent-light); } .mark svg, .libra svg { display: block; width: 100%; height: 100%; }
-.libra .still-fig { translate: none; } .libra.rest { position: absolute; opacity: 0.62; }
+.mark { color: var(--accent-light); } .mark svg { display: block; width: 100%; height: 100%; }
+
+/* The sky (sky.mjs): quiet stars, fainter behind the columns, and what a hold lights. */
+.stars { position: absolute; left: 0; top: 0; fill: var(--text-primary); } .stars path { fill: none; stroke: var(--text-primary); stroke-width: 0.6; }
+.stars .near { opacity: 0.13; } .stars .far { opacity: 0.05; } .stars .speck { opacity: 0.2; } .stars .star { opacity: 0.55; } .stars.behind { opacity: 0.2; }
+.lit { display: block; fill: var(--accent-light); } .lit path { fill: none; stroke: var(--accent); stroke-width: 0.7; opacity: 0.55; } .lit .halo { opacity: 0.14; }
 .lit-1 { opacity: 0.25; } .lit-2 { opacity: 0.5; } .lit-3 { opacity: 0.75; }
 
-/* The window's columns: they touch, at one hairline, and let the sky through. */
+/* The window's columns: they touch, at one hairline. */
 .frame-side, .frame-top, .frame-log, .well { position: absolute; box-sizing: border-box; }
-.frame-side, .frame-top, .frame-log { background: var(--pane); }
+.frame-side, .frame-top, .frame-log { background: var(--bg-surface); }
 .frame-side { border-right: var(--line); } .frame-top { border-bottom: var(--line); } .frame-log { border-top: var(--line); }
-.frame-side i { position: absolute; left: 0; right: 0; height: 0; border-top: var(--line); }
+.rule { position: absolute; left: 0; height: 0; border-top: var(--line); }
 .well { background: var(--bg-sunken); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-inset); }
 
 .icon-tile { display: grid; place-items: center; color: var(--accent-light); border-radius: calc(var(--s) * 0.22); overflow: hidden;
-  background: radial-gradient(80% 60% at 70% 110%, color-mix(in srgb, var(--sky-glow) 34%, transparent), transparent), linear-gradient(var(--sky-zenith), var(--bg-elevated)); box-shadow: inset 0 0 0 calc(var(--s) * 0.012) var(--border-default); }
-.icon-tile svg { width: 84%; height: 84%; filter: drop-shadow(0 0 calc(var(--s) * 0.03) var(--accent)); }
+  background: var(--bg-base); box-shadow: inset 0 0 0 calc(var(--s) * 0.012) var(--border-default); }
+.icon-tile svg { width: 84%; height: 84%; }

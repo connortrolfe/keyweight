@@ -1,17 +1,18 @@
 /**
  * Draws everything in keyweight/assets/ except the fonts (fonts.py makes those).
  *
- * Keyweight's window is Tk, which can't draw soft shadows, see-through panes or a night sky. So the look is drawn
- * here, once, by a browser, from Jade Obsidian v3's real stylesheets and sky engine, and the program only shows the
- * pictures. Run it after changing art.css, LAYOUT, the palette or the template; the program itself never needs it.
+ * Keyweight's window is Tk, which can't draw smooth round corners or a sky of small stars. So the look is drawn
+ * here, once, by a browser, from Jade Obsidian v3's real stylesheets as a tool wears them (flat), and the program only shows
+ * the pictures. Run it after changing art.css, sky.mjs, LAYOUT, the palette, the template or the program's functions (they
+ * are the stars); the program itself never needs it.
  *
  *   node art/build.mjs [palette]      (amber by default, the palette Keyweight wears on the portfolio)
  *
  * Needs Playwright with Chromium (NODE_MODULES says where, if not beside this file) and a clone of
  * crolfes-webtemplate beside this repo (KIT says where, if elsewhere).
  *
- * Writes into keyweight/assets, for 1x and 2x screens: <n>x/sheet.png (every control, side by side) and <n>x/<sky>.png (the
- * whole window's background, one for each kind of night). And theme.json: colours, sizes, and where each
+ * Writes into keyweight/assets, for 1x and 2x screens: <n>x/sheet.png (every control, side by side) and <n>x/sky.png (the
+ * whole window's background). And theme.json: colours, sizes, and where each
  * control is on the sheet. theme.py reads that, so no colour or size is written twice.
  */
 import { execFileSync } from "node:child_process";
@@ -19,7 +20,8 @@ import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { layOut } from "./sky.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.dirname(HERE), OUT = path.join(REPO, "keyweight/assets");
 const KIT = process.env.KIT ?? path.join(REPO, "../crolfes-webtemplate/jade-obsidian-v3");
@@ -34,11 +36,8 @@ const LAYOUT = {
   log: 312, // where the event log's column starts
   blocks: [64, 128, 262], // hairlines across the settings column
   well: [288, 352, 452, 108], // the event log's well: x, y, width, height
-  libra: [636, 178, 184], // the scales: middle x, middle y, height
+  lit: [588, 56, 168, 252], // the piece of open sky that lights: x, y, width, height
 };
-
-/** Kinds of night and the hour that stands for each; theme.py picks one by the clock. */
-const SKIES = { night: 22, dusk: 19, deep: 1, dawn: 5.75 };
 
 /**
  * The controls: [class in art.css, width, height, margin, cut]. The margin is room for a shadow or a glow. `cut` is how
@@ -58,8 +57,8 @@ const SPRITES = {
   cap: ["cap", 64, 64, 30, 22],
   ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`weight-${i}`, [`weight drop-${i}`, 50, 50, 24, 0]])),
   hud: ["hud", 60, 34, 0, 27], "hud-layout": ["hud layout", 60, 34, 0, 27],
-  mark: ["mark", 26, 26, 1, 0], // its picture is put in below, like the scales'
-  ...Object.fromEntries([1, 2, 3, 4].map((i) => [`libra-${i}`, [`libra lit-${i}`, 184 * 1.3, 184 * 1.3, 0, 0]])),
+  mark: ["mark", 26, 26, 1, 0], // its picture is put in below, like the lit stars'
+  ...Object.fromEntries(["continuous", "strobe"].flatMap((mode) => [1, 2, 3, 4].map((i) => [`lit-${mode}-${i}`, [`lit-${i}`, LAYOUT.lit[2], LAYOUT.lit[3], 0, 0]]))),
 };
 
 /** Tokens the program writes text with or fills a plain area with. */
@@ -76,7 +75,7 @@ function serve() {
   });
   return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
 }
-const PAGE = `<!doctype html><html data-palette="${palette}"><meta charset="utf-8">${["tokens", "components", "shell"].map((n) => `<link rel="stylesheet" href="/${n}.css">`).join("")}<link rel="stylesheet" href="/art/art.css"><body></body></html>`;
+const PAGE = `<!doctype html><html data-kind="tool" data-palette="${palette}"><meta charset="utf-8">${["tokens", "components", "shell"].map((n) => `<link rel="stylesheet" href="/${n}.css">`).join("")}<link rel="stylesheet" href="/art/art.css"><body></body></html>`;
 
 /** Lay the controls out in rows on one sheet. Out: { name: [x, y, w, h, margin, cut] }, the box with its margin, and the sheet's size. */
 function pack(sheetWidth = 640) {
@@ -106,7 +105,9 @@ function ico(images) {
 }
 
 const server = await serve(), browser = await chromium.launch(), origin = `http://127.0.0.1:${server.address().port}/`;
-const map = JSON.parse(execFileSync("python3", [path.join(KIT, "tools/python-map.py"), REPO], { encoding: "utf8" })); // the sky is this program's own: its functions are the stars
+const map = JSON.parse(execFileSync("python3", [path.join(KIT, "tools/python-map.py"), path.join(REPO, "keyweight")], { encoding: "utf8" })); // the sky is this program's own: its functions are the stars
+const stars = layOut(map, (await import(pathToFileURL(path.join(KIT, "night-sky.js")))).unit);
+const lit = Object.fromEntries(["continuous", "strobe"].map((mode) => [mode, stars.lit(mode, LAYOUT.lit)]));
 const sheet = pack();
 let colours;
 for (const scale of [1, 2]) {
@@ -117,49 +118,37 @@ for (const scale of [1, 2]) {
   const page = await browser.newPage({ viewport: { width: sheet.size[0], height: sheet.size[1] }, deviceScaleFactor: scale });
   page.on("pageerror", (e) => { throw e; });
   await page.goto(origin);
-  colours = await page.evaluate(async ({ at, sprites, names }) => {
-    const { markPaths } = await import("/constellations.js"), { figureSvg } = await import("/tools/still-sky.mjs");
+  colours = await page.evaluate(async ({ at, sprites, names, lit }) => {
+    const { markPaths } = await import("/constellations.js");
     document.body.className = "sheet";
     for (const [name, [x, y, , , m]] of Object.entries(at)) {
       const [cls, w, h] = sprites[name], el = document.createElement("div");
       el.className = cls; el.style.cssText = `left:${x + m}px;top:${y + m}px;width:${w}px;height:${h}px`;
       if (name === "mark") el.innerHTML = `<svg viewBox="2 2 24 24">${markPaths("libra")}</svg>`;
-      if (name.startsWith("libra")) el.innerHTML = figureSvg("libra", { lit: true });
+      if (name.startsWith("lit-")) el.innerHTML = lit[name.split("-")[1]];
       document.body.append(el);
     }
     // Tk wants #rrggbb, whatever notation the browser hands back; a canvas turns any of them into that.
     const css = getComputedStyle(document.documentElement), pen = document.createElement("canvas").getContext("2d");
     return Object.fromEntries(names.map((n) => { pen.fillStyle = css.getPropertyValue(`--${n}`).trim(); return [n, pen.fillStyle]; }));
-  }, { at: sheet.at, sprites: SPRITES, names: COLOURS });
+  }, { at: sheet.at, sprites: SPRITES, names: COLOURS, lit });
   await page.screenshot({ path: path.join(dir, "sheet.png"), omitBackground: true });
   await page.close();
 
-  // The window's background: the sky, and the columns over it.
-  for (const [name, hour] of Object.entries(SKIES)) {
-    const sky = await browser.newPage({ viewport: { width: LAYOUT.width, height: LAYOUT.height }, deviceScaleFactor: scale });
-    await sky.goto(origin);
-    await sky.evaluate(async ({ L, map, hour }) => {
-      const px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
-      document.body.innerHTML = `<canvas class="sky"></canvas><div class="frame-side" style="${px(0, 0, L.side, L.height)}">${L.blocks.map((y) => `<i style="top:${y}px"></i>`).join("")}</div>
-        <div class="frame-top" style="${px(L.side, 0, L.width - L.side, L.top)}"></div><div class="frame-log" style="${px(L.side, L.log, L.width - L.side, L.height - L.log)}"></div><div class="well" style="${px(...L.well)}"></div>`;
-      // The scales as they are at rest. Lit, they are a control of their own that goes over these.
-      const { figureSvg } = await import("/tools/still-sky.mjs"), [x, y, size] = L.libra, box = size * 1.3;
-      document.querySelector(".sky").insertAdjacentHTML("afterend", `<div class="libra rest" style="${px(x - box / 2, y - box / 2, box, box)}">${figureSvg("libra")}</div>`);
-      const { nightSky } = await import("/night-sky.js");
-      // Behind the columns, the program's own stars. The open sky has only the scales, which those would tangle with.
-      const open = document.createElement("canvas");
-      open.className = "sky"; open.style.clipPath = `inset(${L.top}px 0 ${L.height - L.log}px ${L.side}px)`;
-      document.querySelector(".sky").after(open);
-      nightSky(document.querySelector(".sky"), { map, hour, still: true });
-      nightSky(open, { clear: () => [L.side, L.top, L.side + 290, L.log], hour, still: true });
-    }, { L: LAYOUT, map, hour });
-    await sky.waitForTimeout(400);
-    await sky.screenshot({ path: path.join(dir, `${name}.png`) });
-    await sky.close();
-  }
+  // The window's background: the open sky, and the columns beside it.
+  const back = await browser.newPage({ viewport: { width: LAYOUT.width, height: LAYOUT.height }, deviceScaleFactor: scale });
+  await back.goto(origin);
+  await back.evaluate(({ L, open, behind }) => {
+    const px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`, [side, top, log] = [[0, 0, L.side, L.height], [L.side, 0, L.width - L.side, L.top], [L.side, L.log, L.width - L.side, L.height - L.log]];
+    document.body.style.background = "var(--bg-base)";
+    document.body.innerHTML = `${open}<div class="frame-side" style="${px(...side)}"></div><div class="frame-top" style="${px(...top)}"></div><div class="frame-log" style="${px(...log)}"></div>${behind}
+      ${L.blocks.map((y) => `<div class="rule" style="top:${y}px;width:${L.side - 1}px"></div>`).join("")}<div class="well" style="${px(...L.well)}"></div>`;
+  }, { L: LAYOUT, open: stars.sky(true, [0, 0, LAYOUT.width, LAYOUT.height]), behind: stars.sky(false, [0, 0, LAYOUT.width, LAYOUT.height]) });
+  await back.screenshot({ path: path.join(dir, "sky.png") });
+  await back.close();
 }
 
-// The program's icon: the scales, lit, on a piece of the same sky. The small sizes are only for Windows' icon file.
+// The program's icon: the scales on the same near-black. The small sizes are only for Windows' icon file.
 const icons = [];
 for (const size of [16, 24, 32, 48, 64, 256]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });

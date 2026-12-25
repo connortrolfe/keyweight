@@ -1,13 +1,12 @@
 """
 The look: colours, fonts and pictures, from assets/.
 
-The pictures are Jade Obsidian v3's own (palette, night sky, keys), drawn ahead
-of time by art/build.mjs because Tk can't draw soft shadows or see-through
-panes. Showing a picture costs next to nothing, so the window is as light as
-plain Tk.
+The pictures are Jade Obsidian v3's own (palette, keys, the flat sky behind a
+tool), drawn ahead of time by art/build.mjs because Tk can't draw smooth round
+corners or small stars. Showing a picture costs next to nothing, so the window
+is as light as plain Tk.
 """
 
-import datetime
 import json
 import logging
 import os
@@ -46,17 +45,6 @@ def _add_fonts() -> None:
         logging.getLogger(__name__).warning(f"Using the desktop's fonts: {e}")
 
 
-def _sky_for(hour: float) -> str:
-    """Return which kind of night belongs to an hour (0 to 24)."""
-    if 4 <= hour < 7.5:
-        return "dawn"
-    if 17 <= hour < 21:
-        return "dusk"
-    if hour >= 23 or hour < 4:
-        return "deep"
-    return "night"  # by day too: the sky is always a night sky
-
-
 class Theme:
     """
     Colours, fonts and pictures for one Tk root. GUI thread only.
@@ -93,9 +81,7 @@ class Theme:
         self._fonts: dict[tuple[str, int], tkfont.Font] = {}
 
         # One picture shared by every control, each showing its own part of it.
-        self.sky = tk.PhotoImage(master=root)
-        self._sky_name = ""
-        self.update_sky()
+        self.sky = tk.PhotoImage(master=root, file=os.path.join(self._folder, "sky.png"))
 
     def px(self, size: float) -> int:
         """Turn a 1x size into pixels on this screen."""
@@ -153,11 +139,3 @@ class Theme:
             copy(w - end, w, full - end, full)
         self._cut[key] = image
         return image
-
-    def update_sky(self) -> None:
-        """Change to the sky for the time of day. Whatever shows it follows."""
-        now = datetime.datetime.now()
-        name = _sky_for(now.hour + now.minute / 60)
-        if name != self._sky_name:
-            self._sky_name = name
-            self.sky.configure(file=os.path.join(self._folder, f"{name}.png"))
