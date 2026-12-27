@@ -10,6 +10,7 @@ import tkinter as tk
 import pytest
 
 from keyweight.gui import ControlPanel
+from keyweight.keys import KEYS
 from keyweight.overlay import OverlayWindow
 from keyweight.state_machine import AppState, State
 from keyweight.widgets import StateMark
@@ -262,6 +263,30 @@ def test_nothing_runs_when_idle(panel):
     panel.show_state(ACTIVE)
     settle(panel, 0.6)
     assert panel.get_root().tk.call("after", "info") == ""
+
+
+def test_the_log_shows_whole_rows(panel):
+    """A long line that wraps must not leave the top row cut in half."""
+    for _ in range(5):
+        panel.log("A line that is much too long for one row of the log, so that it goes on in the next one")
+    settle(panel)
+    text, row = panel._log.text, panel._log._row
+    places = range(0, text.winfo_height(), row)
+    assert len(places) >= 4 and text.winfo_height() % row == 0
+    # The letters start a little below the row's own top, and equally so in every row.
+    tops = [text.bbox(text.index(f"@200,{y + row // 2}"))[1] - y for y in places]
+    assert len(set(tops)) == 1 and 0 < tops[0] < row / 2, tops
+
+
+def test_every_trigger_fits_beside_its_name(panel):
+    """The longest key names must not run into the word Trigger, also while waiting for one."""
+    canvas = panel._canvas
+    label = next(i for i in canvas.find_all() if canvas.type(i) == "text" and canvas.itemcget(i, "text") == "Trigger")
+    for name in KEYS:
+        panel.set_trigger_key(name)
+        assert canvas.bbox("trigger")[0] > canvas.bbox(label)[2], name
+    panel._capture_button.invoke()
+    assert canvas.bbox("trigger")[0] > canvas.bbox(label)[2]
 
 
 @pytest.mark.skipif(WINDOWS, reason="there is no Ctrl+Z there")

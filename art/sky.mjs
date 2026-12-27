@@ -6,9 +6,9 @@
 
 /** Where each class or file of the program sits in the window, in pixels at 1x: [middle x, middle y, radius]. */
 const AT = {
-  KeyRouter: [692, 104, 40], KeyStateTracker: [603, 98, 24], StateMachine: [640, 184, 44], KeySimulator: [714, 246, 33], OverlayWindow: [604, 268, 32],
-  ControlPanel: [134, 416, 56], Theme: [44, 104, 34], Button: [216, 34, 30], Segmented: [226, 132, 26], Slider: [110, 236, 34], NumberEntry: [50, 186, 26], Control: [214, 300, 32],
-  Motion: [540, 26, 16], StateMark: [500, 334, 14], keys: [470, 26, 24], app: [612, 24, 10], config: [396, 28, 10], LogView: [420, 334, 26], theme: [560, 334, 10], widgets: [640, 336, 6], simulator: [30, 300, 6], overlay: [24, 250, 6],
+  KeyRouter: [732, 116, 40], KeyStateTracker: [643, 110, 24], StateMachine: [680, 196, 44], KeySimulator: [754, 258, 33], OverlayWindow: [644, 280, 32],
+  ControlPanel: [150, 434, 40], Theme: [44, 104, 34], Button: [236, 32, 26], Segmented: [250, 132, 26], Slider: [120, 246, 34], NumberEntry: [50, 200, 26], Control: [234, 316, 32],
+  Motion: [560, 32, 16], StateMark: [520, 350, 14], keys: [490, 32, 22], app: [640, 32, 10], config: [420, 32, 10], LogView: [440, 350, 22], theme: [600, 350, 10], widgets: [680, 350, 6], simulator: [30, 306, 6], overlay: [24, 270, 6],
 };
 /** The groups on the open sky. */
 const OPEN = ["KeyRouter", "KeyStateTracker", "StateMachine", "KeySimulator", "OverlayWindow"];
@@ -16,12 +16,20 @@ const OPEN = ["KeyRouter", "KeyStateTracker", "StateMachine", "KeySimulator", "O
 const PATH = ["KeyRouter.handle", "KeyRouter._handle_key_down", "KeyStateTracker.get_pressed", "StateMachine.on_trigger_pressed", "StateMachine._push_state"];
 const LAST = { continuous: "KeySimulator.hold_keys", strobe: "KeySimulator.strobe_keys" };
 
+/** A stable number in [0, 1) from a name, so that a star is in the same place each time. The same sum as in the template's skies, which keep it to themselves. */
+function unit(text, salt) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const ch of `${salt}:${text}`) { const c = ch.charCodeAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  return (a >>> 0) / 4294967296;
+}
+
 /**
- * Lay the program out. `map` is its skeleton (the template's tools/python-map.py), `unit` the template's stable number for
- * a name. Out: { sky(open, box), lit(mode, box) }, each giving an SVG of the piece of window inside box, [x, y, w, h].
+ * Lay the program out. `map` is its skeleton (the template's tools/python-map.py). Out: { sky(open, box), lit(mode, box) },
+ * each giving an SVG of the piece of window inside box, [x, y, w, h].
  * Throws if the program has a class or file with no place above, or no longer has a function that lights.
  */
-export function layOut(map, unit) {
+export function layOut(map) {
   const stars = {}, n = (v) => +v.toFixed(2);
   for (const id of [...PATH, ...Object.values(LAST)]) if (!map.nodes[id]) throw new Error(`${id} lights, but the program has no such function: change PATH in sky.mjs`);
   // Busiest first. Of eight spots its name gives, a star takes the one farthest from those already in its group.
@@ -45,7 +53,7 @@ export function layOut(map, unit) {
     /** What a hold lights, over the stars at rest. */
     lit(mode, box) {
       const ids = [...PATH, LAST[mode]], on = ids.map((id) => stars[id]);
-      return svg(`<path d="${map.links.filter(([a, b]) => ids.includes(a) && ids.includes(b)).map(line).join("")}"/><g class="halo">${dots(on, 3)}</g>${dots(on, 0.4)}`, box, "lit");
+      return svg(`<path d="${map.links.filter(([a, b]) => ids.includes(a) && ids.includes(b)).map(line).join("")}"/><g class="halo">${on.map((s) => `<circle cx="${n(s.x)}" cy="${n(s.y)}" r="6.8"/>`).join("")}</g>${dots(on, 0.7)}`, box, "lit");
     },
   };
 }

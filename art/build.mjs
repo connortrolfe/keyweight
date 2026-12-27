@@ -2,14 +2,13 @@
  * Draws everything in keyweight/assets/ except the fonts (fonts.py makes those).
  *
  * Keyweight's window is Tk, which can't draw smooth round corners or a sky of small stars. So the look is drawn
- * here, once, by a browser, from Jade Obsidian v3's real stylesheets as a tool wears them (flat), and the program only shows
- * the pictures. Run it after changing art.css, sky.mjs, LAYOUT, the palette, the template or the program's functions (they
+ * here, once, by a browser, from Jade Obsidian v4's real stylesheets, and the program only shows the pictures. Run it after changing art.css, sky.mjs, LAYOUT, the palette, the template or the program's functions (they
  * are the stars); the program itself never needs it.
  *
  *   node art/build.mjs [palette]      (amber by default, the palette Keyweight wears on the portfolio)
  *
  * Needs Playwright with Chromium (NODE_MODULES says where, if not beside this file) and a clone of
- * crolfes-webtemplate beside this repo (KIT says where, if elsewhere).
+ * crolfes-webtemplate beside this repo (TEMPLATE says where, if elsewhere).
  *
  * Writes into keyweight/assets, for 1x and 2x screens: <n>x/sheet.png (every control, side by side) and <n>x/sky.png (the
  * whole window's background). And theme.json: colours, sizes, and where each
@@ -20,23 +19,26 @@ import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { layOut } from "./sky.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.dirname(HERE), OUT = path.join(REPO, "keyweight/assets");
-const KIT = process.env.KIT ?? path.join(REPO, "../crolfes-webtemplate/jade-obsidian-v3");
+const TEMPLATE = process.env.TEMPLATE ?? path.join(REPO, "../crolfes-webtemplate"), KIT = path.join(TEMPLATE, "jade-obsidian-v4");
 const { chromium } = createRequire(path.join(process.env.NODE_MODULES ?? path.join(HERE, "node_modules"), "x.js"))("playwright");
 const palette = process.argv[2] ?? "amber";
 
-/** Where things are in the window, in pixels at 1x. The columns and their hairlines are part of the background. */
+/**
+ * Where things are in the window, in pixels at 1x. The columns and their lines are part of the background. The height is as
+ * much as the double-size pictures can have on a screen 1080 pixels high (theme.py checks), so grow the width instead.
+ */
 const LAYOUT = {
-  width: 760, height: 480,
-  side: 268, // width of the settings column
-  top: 52, // height of the bar over the right side
-  log: 312, // where the event log's column starts
-  blocks: [64, 128, 262], // hairlines across the settings column
-  well: [288, 352, 452, 108], // the event log's well: x, y, width, height
-  lit: [588, 56, 168, 252], // the piece of open sky that lights: x, y, width, height
+  width: 800, height: 480,
+  side: 296, // width of the settings column
+  top: 64, // height of the bar over the right side, and of the name beside it
+  log: 324, // where the event log's column starts
+  blocks: [63, 132, 284], // lines across the settings column; the first goes on from the one under the bar
+  lines: [320, 374, 464, 96], // the event log's text: x, y, width, height
+  lit: [624, 68, 172, 252], // the piece of open sky that lights: x, y, width, height
 };
 
 /**
@@ -71,29 +73,27 @@ function stateMark(a, b, part) {
 const PAIRS = Object.keys(STATES).flatMap((a, i, all) => all.slice(i + 1).map((b) => [a, b]));
 
 /**
- * The controls: [class in art.css, width, height, margin, cut]. The margin is room for a shadow or a glow. `cut` is how
- * much of each end keeps its shape when the control is made wider; without one it has a single size.
+ * The controls: [classes, width, height, margin, cut]. The margin is room for what reaches outside it (the focus line, a
+ * weight in the air). `cut` is how much of each end keeps its shape when the control is made wider; without one it has a
+ * single size.
  */
 const SPRITES = {
-  button: ["btn btn-secondary", 40, 28, 8, 12], "button-hover": ["btn btn-secondary hover", 40, 28, 8, 12], "button-down": ["btn btn-secondary down", 40, 28, 8, 12],
-  "button-on": ["btn btn-secondary on", 40, 28, 8, 12], "button-on-hover": ["btn btn-secondary on hover", 40, 28, 8, 12], "button-on-down": ["btn btn-secondary on down", 40, 28, 8, 12],
-  "ghost-hover": ["btn btn-ghost hover", 40, 28, 8, 12], "ghost-down": ["btn btn-ghost down", 40, 28, 8, 12],
-  ring: ["ring", 40, 28, 8, 12], "ring-seg": ["ring-seg", 40, 34, 8, 14], "ring-thumb": ["ring-thumb", 18, 18, 8, 0],
-  seg: ["seg", 40, 34, 4, 14], key: ["key", 40, 28, 8, 12],
-  entry: ["input", 40, 28, 8, 12], "entry-focus": ["input focus", 40, 28, 8, 12], "entry-off": ["input off", 40, 28, 8, 12],
-  track: ["track", 20, 6, 2, 5], "track-off": ["track off", 20, 6, 2, 5], fill: ["fill", 20, 6, 2, 5], "fill-off": ["fill off", 20, 6, 2, 5],
-  thumb: ["thumb", 18, 18, 8, 0], "thumb-off": ["thumb off", 18, 18, 8, 0],
-  kbd: ["chip", 40, 20, 4, 8], chip: ["chip", 40, 28, 8, 12], "chip-wait": ["chip wait", 40, 28, 8, 12],
+  button: ["btn", 48, 40, 0, 21], "button-hover": ["btn hover", 48, 40, 0, 21],
+  main: ["btn main", 48, 40, 0, 21], "main-hover": ["btn main hover", 48, 40, 0, 21], "quiet-hover": ["btn quiet hover", 48, 40, 0, 21],
+  ring: ["ring", 48, 40, 7, 21], "ring-thumb": ["ring-thumb", 20, 20, 7, 0],
+  seg: ["well", 48, 40, 0, 21], key: ["picked", 40, 34, 0, 18], entry: ["box", 48, 40, 0, 21],
+  track: ["track", 20, 6, 0, 5], thumb: ["thumb", 20, 20, 0, 0], "thumb-off": ["thumb off", 20, 20, 0, 0],
+  kbd: ["chip small", 40, 22, 0, 8], chip: ["chip", 40, 28, 0, 10], "chip-wait": ["chip wait", 40, 28, 0, 10],
   ...Object.fromEntries(PAIRS.flatMap(([a, b]) => Array.from({ length: STATE_STEPS + 1 }, (_, i) => [`state-${a}-${b}-${i}`, ["state", 16, 16, 0, 0]]))), // put in below too
-  cap: ["cap", 64, 64, 30, 22],
+  cap: ["cap", 64, 64, 0, 22],
   ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`weight-${i}`, [`weight drop-${i}`, 50, 50, 24, 0]])),
-  hud: ["hud", 60, 34, 0, 27], "hud-layout": ["hud layout", 60, 34, 0, 27],
+  hud: ["hud", 60, 36, 0, 27], "hud-layout": ["hud layout", 60, 36, 0, 27],
   mark: ["mark", 26, 26, 1, 0], // its picture is put in below, like the lit stars'
   ...Object.fromEntries(["continuous", "strobe"].flatMap((mode) => [1, 2, 3, 4].map((i) => [`lit-${mode}-${i}`, [`lit-${i}`, LAYOUT.lit[2], LAYOUT.lit[3], 0, 0]]))),
 };
 
 /** Tokens the program writes text with or fills a plain area with. */
-const COLOURS = ["bg-sunken", "bg-surface", "bg-elevated", "bg-overlay", "text-primary", "text-secondary", "text-muted", "text-faint", "accent", "accent-light", "color-danger-text", "metal-deep"];
+const COLOURS = ["bg-base", "bg-raised", "bg-elevated", "bg-overlay", "text-primary", "text-secondary", "text-muted", "accent", "accent-light", "on-accent"];
 
 /** Serve the template and this folder to the browser: modules and fonts don't load from file:// addresses. */
 function serve() {
@@ -101,12 +101,13 @@ function serve() {
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split("?")[0]);
     if (url === "/") { res.setHeader("content-type", "text/html"); return res.end(PAGE); }
-    const file = url.startsWith("/art/") ? path.join(HERE, url.slice(5)) : path.join(KIT, url);
+    // The scales are from v3's constellations: v4 has none.
+    const file = url.startsWith("/art/") ? path.join(HERE, url.slice(5)) : url === "/constellations.js" ? path.join(TEMPLATE, "jade-obsidian-v3", url) : path.join(KIT, url);
     try { const body = fs.readFileSync(file); res.setHeader("content-type", types[path.extname(file)] ?? "text/plain"); res.end(body); } catch { res.statusCode = 404; res.end(); }
   });
   return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
 }
-const PAGE = `<!doctype html><html data-kind="tool" data-palette="${palette}"><meta charset="utf-8">${["tokens", "components", "shell"].map((n) => `<link rel="stylesheet" href="/${n}.css">`).join("")}<link rel="stylesheet" href="/art/art.css"><body></body></html>`;
+const PAGE = `<!doctype html><html data-palette="${palette}"><meta charset="utf-8">${["tokens", "components"].map((n) => `<link rel="stylesheet" href="/${n}.css">`).join("")}<link rel="stylesheet" href="/art/art.css"><body></body></html>`;
 
 /** Lay the controls out in rows on one sheet. Out: { name: [x, y, w, h, margin, cut] }, the box with its margin, and the sheet's size. */
 function pack(sheetWidth = 640) {
@@ -137,7 +138,7 @@ function ico(images) {
 
 const server = await serve(), browser = await chromium.launch(), origin = `http://127.0.0.1:${server.address().port}/`;
 const map = JSON.parse(execFileSync("python3", [path.join(KIT, "tools/python-map.py"), path.join(REPO, "keyweight")], { encoding: "utf8" })); // the sky is this program's own: its functions are the stars
-const stars = layOut(map, (await import(pathToFileURL(path.join(KIT, "night-sky.js")))).unit);
+const stars = layOut(map);
 const lit = Object.fromEntries(["continuous", "strobe"].map((mode) => [mode, stars.lit(mode, LAYOUT.lit)]));
 const states = Object.fromEntries(PAIRS.flatMap(([a, b]) => Array.from({ length: STATE_STEPS + 1 }, (_, i) => [`state-${a}-${b}-${i}`, stateMark(a, b, i / STATE_STEPS)])));
 const sheet = pack();
@@ -146,7 +147,7 @@ for (const scale of [1, 2]) {
   const dir = path.join(OUT, `${scale}x`);
   fs.mkdirSync(dir, { recursive: true });
 
-  // The controls, on nothing, so their edges and shadows are see-through.
+  // The controls, on nothing, so their edges are see-through.
   const page = await browser.newPage({ viewport: { width: sheet.size[0], height: sheet.size[1] }, deviceScaleFactor: scale });
   page.on("pageerror", (e) => { throw e; });
   await page.goto(origin);
@@ -174,8 +175,8 @@ for (const scale of [1, 2]) {
   await back.evaluate(({ L, open, behind }) => {
     const px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`, [side, top, log] = [[0, 0, L.side, L.height], [L.side, 0, L.width - L.side, L.top], [L.side, L.log, L.width - L.side, L.height - L.log]];
     document.body.style.background = "var(--bg-base)";
-    document.body.innerHTML = `${open}<div class="frame-side" style="${px(...side)}"></div><div class="frame-top" style="${px(...top)}"></div><div class="frame-log" style="${px(...log)}"></div>${behind}
-      ${L.blocks.map((y) => `<div class="rule" style="top:${y}px;width:${L.side - 1}px"></div>`).join("")}<div class="well" style="${px(...L.well)}"></div>`;
+    document.body.innerHTML = `${open}${behind}<div class="frame-side" style="${px(...side)}"></div><div class="frame-top" style="${px(...top)}"></div><div class="frame-log" style="${px(...log)}"></div>
+      ${L.blocks.map((y) => `<div class="rule" style="top:${y}px;width:${L.side - 1}px"></div>`).join("")}`;
   }, { L: LAYOUT, open: stars.sky(true, [0, 0, LAYOUT.width, LAYOUT.height]), behind: stars.sky(false, [0, 0, LAYOUT.width, LAYOUT.height]) });
   await back.screenshot({ path: path.join(dir, "sky.png") });
   await back.close();

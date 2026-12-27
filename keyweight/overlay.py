@@ -40,7 +40,7 @@ class OverlayWindow:
     # Gap to the screen edges when both offsets are 0. Real pixels, like the
     # offsets themselves, because those are saved.
     _MARGIN = 10
-    _HEIGHT = 34  # in 1x pixels, see Theme.px()
+    _HEIGHT = 36  # in 1x pixels, see Theme.px()
     _MAX_TEXT = 32
     # How often to go back above windows raised since (ms, only while shown)
     _RAISE_INTERVAL_MS = 500
@@ -85,14 +85,14 @@ class OverlayWindow:
         self._window.attributes('-alpha', 0.92)
         self._face = tk.Canvas(
             self._window, height=self._height, highlightthickness=0, borderwidth=0,
-            background=theme.colours["bg-overlay"],
+            background=theme.colours["bg-elevated"],
         )
         self._face.pack(fill=tk.BOTH, expand=True)
         self._pill_item = self._face.create_image(0, 0, anchor="nw")
         self._mark = StateMark(self._face, theme, 12, (self._HEIGHT - 16) // 2)
         self._text_item = self._face.create_text(
             0, self._height // 2, anchor="w", fill=theme.colours["text-primary"],
-            font=theme.font(MEDIUM, 13),
+            font=theme.font(MEDIUM, 14),
         )
 
         # The canvas fills the window, so it gets all pointer events. They only
@@ -145,12 +145,16 @@ class OverlayWindow:
             text, face = f"{verb} {keys_label(self._state.held_keys)}", "hud"
             if len(text) > self._MAX_TEXT:
                 text = text[:self._MAX_TEXT - 1].rstrip(" +") + "…"
+        # A tag to drag is the accent all over, with dark words on it.
+        self._face.itemconfigure(
+            self._text_item, fill=theme.colours["on-accent" if self._layout_mode else "text-primary"]
+        )
         # Room for the mark on the left; a tag to drag has none.
         before = 18 if self._layout_mode else 36
         self._mark.show(
             None if self._layout_mode else "hold" if self._state.mode == "continuous" else "tap"
         )
-        width = round(theme.measure(MEDIUM, 13, text)) + before + 18
+        width = round(theme.measure(MEDIUM, 14, text)) + before + 18
         self._width = theme.px(width)
         self._face.itemconfigure(self._pill_item, image=theme.picture(face, width))
         self._face.itemconfigure(self._text_item, text=text)

@@ -9,7 +9,7 @@ and nothing runs a timer except for the moment a control is moving.
 import tkinter as tk
 from typing import Callable, Optional
 
-from .theme import MEDIUM, MONO, Theme
+from .theme import MEDIUM, SEMIBOLD, TEXT, Theme
 
 # How long things take to move, and the time between frames (ms).
 SLIDE_MS = 300
@@ -120,8 +120,8 @@ class Control(tk.Canvas):
     """
     A canvas at (x, y) in the window showing the background behind it.
 
-    It is `pad` pixels larger than the control on every side, for shadows and
-    the focus ring. Positions inside it, and in at(), are 1x pixels measured
+    It is `pad` pixels larger than the control on every side, for the focus
+    ring. Positions inside it, and in at(), are 1x pixels measured
     from the control's own corner.
     """
 
@@ -133,7 +133,7 @@ class Control(tk.Canvas):
         self.width, self.height = width, height
         super().__init__(
             master, width=theme.px(width + 2 * pad), height=theme.px(height + 2 * pad),
-            highlightthickness=0, borderwidth=0, background=theme.colours["bg-surface"],
+            highlightthickness=0, borderwidth=0, background=theme.colours["bg-base"],
             takefocus=focusable,
         )
         self._sky = self.create_image(0, 0, image=theme.sky, anchor="nw")
@@ -163,12 +163,12 @@ class Control(tk.Canvas):
             anchor="nw", tags="drawn",
         )
 
-    def write(self, text: str, x: float, y: float, colour: str, size: int = 13,
-              anchor: str = "center") -> int:
-        """Write text at (x, y) in a named colour. Returns the canvas item."""
+    def write(self, text: str, x: float, y: float, colour: str, face: str = MEDIUM,
+              size: int = 14) -> int:
+        """Write text around (x, y) in a named colour. Returns the canvas item."""
         return self.create_text(
-            *self.at(x, y), text=text, anchor=anchor, tags="drawn",
-            font=self.theme.font(MEDIUM, size), fill=self.theme.colours[colour],
+            *self.at(x, y), text=text, tags="drawn",
+            font=self.theme.font(face, size), fill=self.theme.colours[colour],
         )
 
     def has_focus(self) -> bool:
@@ -186,19 +186,21 @@ class Control(tk.Canvas):
 
 
 class Button(Control):
-    """A button. "ghost" ones have no face until the pointer is over them."""
+    """A button. A "quiet" one is only a word until the pointer is over it."""
+
+    _HEIGHT = 40
 
     def __init__(self, master: tk.Misc, theme: Theme, text: str,
-                 command: Callable[[], None], ghost: bool = False) -> None:
+                 command: Callable[[], None], quiet: bool = False) -> None:
         """Create a button as wide as its text; command runs when it is pressed."""
         self._text = text
         self._command = command
-        self._ghost = ghost
-        self._on = False
+        self._quiet = quiet
+        self._main = False
         self._over = False
         self._down = False
         self._last_key = -_KEY_GAP_MS
-        super().__init__(master, theme, self._width_for(theme, text), 28)
+        super().__init__(master, theme, self._width_for(text, theme), self._HEIGHT)
         self.configure(cursor="hand2")
         self.bind("<Enter>", lambda _e: self._pointer(over=True))
         self.bind("<Leave>", lambda _e: self._pointer(over=False))
@@ -208,15 +210,14 @@ class Button(Control):
         self.bind("<KeyPress-Return>", self._on_key)
         self.redraw()
 
-    @staticmethod
-    def _width_for(theme: Theme, text: str) -> int:
+    def _width_for(self, text: str, theme: Theme) -> int:
         """Return the width that fits text."""
-        return round(theme.measure(MEDIUM, 12, text)) + 24
+        return round(theme.measure(SEMIBOLD, 14, text)) + (28 if self._quiet else 34)
 
-    def set(self, text: str, on: bool = False) -> None:
-        """Change the text; `on` marks something the button has started."""
-        self._text, self._on = text, on
-        self.resize(self._width_for(self.theme, text))
+    def set(self, text: str, main: bool = False) -> None:
+        """Change the text; `main` is for the one thing to press next."""
+        self._text, self._main = text, main
+        self.resize(self._width_for(text, self.theme))
         self.redraw()
 
     def invoke(self) -> None:
@@ -250,19 +251,20 @@ class Button(Control):
 
     def draw(self) -> None:
         """Draw the face for the pointer's state, the text, and the focus ring."""
-        state = "-down" if self._down and self._over else "-hover" if self._over else ""
-        if not self._ghost:
-            self.put(("button-on" if self._on else "button") + state, width=self.width)
-        elif state:
-            self.put("ghost" + state, width=self.width)
-        colour = "accent-light" if self._on else "text-secondary" if self._ghost and not state else "text-primary"
-        self.write(self._text, self.width / 2, 14, colour, 12)
+        kind = "quiet" if self._quiet else "main" if self._main else "button"
+        colour = {"quiet": "text-primary" if self._over else "text-secondary", "main": "on-accent", "button": "text-primary"}[kind]
+        y = 1 if self._down and self._over else 0  # pressed, it goes down by a pixel
+        if self._over:
+            self.put(f"{kind}-hover", 0, y, self.width)
+        elif not self._quiet:
+            self.put(kind, 0, y, self.width)
+        self.write(self._text, self.width / 2, self._HEIGHT / 2 + y, colour, SEMIBOLD)
         if self.has_focus():
             self.put("ring", width=self.width)
 
 
 class Segmented(Control):
-    """A few exclusive choices in one well, with a raised key on the chosen one."""
+    """A few exclusive choices in one well, with the chosen one filled."""
 
     def __init__(self, master: tk.Misc, theme: Theme, options: list[tuple[str, str]],
                  variable: tk.StringVar, command: Callable[[], None]) -> None:
@@ -278,11 +280,11 @@ class Segmented(Control):
         self._spans: list[tuple[int, int]] = []  # (left edge, width) of each choice
         x = 3
         for _value, text in options:
-            width = round(theme.measure(MEDIUM, 13, text)) + 24
+            width = round(theme.measure(MEDIUM, 14, text)) + 28
             self._spans.append((x, width))
-            x += width + 2
+            x += width
         self._key_at = self._spans[self._index()]  # where the key is drawn now
-        super().__init__(master, theme, x + 1, 34)
+        super().__init__(master, theme, x + 3, 40)
         self._motion = Motion(self)
         self.configure(cursor="hand2")
         self.bind("<ButtonPress-1>", self._on_click)
@@ -326,15 +328,15 @@ class Segmented(Control):
         self.put("key", self._key_at[0], 3, self._key_at[1])
         for i, ((left, width), (_value, text)) in enumerate(zip(self._spans, self._choices)):
             chosen = i == self._index()
-            self.write(text, left + width / 2, 17, "text-primary" if chosen else "text-secondary")
+            self.write(text, left + width / 2, 20, "text-primary" if chosen else "text-secondary")
         if self.has_focus():
-            self.put("ring-seg", width=self.width)
+            self.put("ring", width=self.width)
 
 
 class Slider(Control):
     """A slider for a whole number. Values off its ends show at the end."""
 
-    _THUMB = 18
+    _THUMB = 20
 
     def __init__(self, master: tk.Misc, theme: Theme, width: float, low: int, high: int,
                  step: int, command: Callable[[int], None]) -> None:
@@ -376,13 +378,11 @@ class Slider(Control):
             self._command(value)
 
     def draw(self) -> None:
-        """Draw the track, the part of it that is filled, and the thumb."""
-        off = "" if self._enabled else "-off"
+        """Draw the track and the thumb."""
         share = min(max((self._value - self._low) / (self._high - self._low), 0), 1)
         x = share * (self.width - self._THUMB)
-        self.put("track" + off, 0, 6, self.width)
-        self.put("fill" + off, 0, 6, max(10, x + self._THUMB / 2))
-        self.put("thumb" + off, x, 0)
+        self.put("track", 0, 7, self.width)
+        self.put("thumb" if self._enabled else "thumb-off", x, 0)
         if self.has_focus():
             self.put("ring-thumb", x, 0)
 
@@ -392,21 +392,20 @@ class NumberEntry(Control):
 
     def __init__(self, master: tk.Misc, theme: Theme, width: float, variable: tk.StringVar) -> None:
         """Create the box around a plain Tk entry that edits variable."""
-        super().__init__(master, theme, width, 28, focusable=False)
+        # No room around it: it has no ring, since the cursor in it says that it has the keyboard.
+        super().__init__(master, theme, width, 40, pad=0, focusable=False)
         colours = theme.colours
         self._variable = variable
         self._good = variable.get()  # the last usable number, to go back to
-        self._enabled = True
         self.entry = tk.Entry(
-            self, textvariable=variable, justify="right", relief="flat", borderwidth=0,
-            highlightthickness=0, font=theme.font(MONO, 13), cursor="xterm",
-            background=colours["bg-sunken"], foreground=colours["text-primary"],
+            self, textvariable=variable, justify="center", relief="flat", borderwidth=0,
+            highlightthickness=0, font=theme.font(TEXT, 15), cursor="xterm",
+            background=colours["bg-raised"], foreground=colours["text-primary"],
             insertbackground=colours["accent-light"], insertwidth=theme.px(1),
-            selectbackground=colours["accent"], selectforeground=colours["bg-sunken"],
-            disabledbackground=colours["bg-surface"], disabledforeground=colours["text-faint"],
+            selectbackground=colours["accent"], selectforeground=colours["on-accent"],
+            disabledbackground=colours["bg-raised"], disabledforeground=colours["text-muted"],
         )
-        self.entry.place(x=self.at(8, 0)[0], y=self.at(0, 5)[1], width=theme.px(width - 16), height=theme.px(18))
-        self.entry.bind("<FocusIn>", lambda _e: self.redraw())
+        self.entry.place(x=theme.px(10), y=theme.px(9), width=theme.px(width - 20), height=theme.px(22))
         self.entry.bind("<FocusOut>", self._on_leave)
         # Enter means "done": hand the keyboard back, so nothing typed later lands here.
         self.entry.bind("<Return>", lambda _e: self.winfo_toplevel().focus_set())
@@ -423,9 +422,7 @@ class NumberEntry(Control):
 
     def set_enabled(self, enabled: bool) -> None:
         """Let it be typed in, or grey it out."""
-        self._enabled = enabled
         self.entry.configure(state="normal" if enabled else "disabled", cursor="xterm" if enabled else "")
-        self.redraw()
 
     def _on_write(self, *_args: str) -> None:
         """Remember the number whenever it is usable."""
@@ -436,12 +433,10 @@ class NumberEntry(Control):
         """Put the last usable number back, so the box never shows one that isn't used."""
         if self._variable.get() != self._good:
             self._variable.set(self._good)
-        self.redraw()
 
     def draw(self) -> None:
-        """Draw the box for its state."""
-        focused = self.entry is self.focus_displayof()
-        self.put("entry-off" if not self._enabled else "entry-focus" if focused else "entry", width=self.width)
+        """Draw the box, the same whether or not it is being typed in."""
+        self.put("entry", width=self.width)
 
 
 class LogView(tk.Frame):
@@ -449,29 +444,38 @@ class LogView(tk.Frame):
 
     # Keep the last 500 lines, so a long session doesn't grow forever.
     _MAX_LINES = 500
+    # Between the time and the message.
+    _GAP = "    "
 
     def __init__(self, master: tk.Misc, theme: Theme) -> None:
         """Create it empty."""
         colours = theme.colours
-        super().__init__(master, background=colours["bg-sunken"])
+        super().__init__(master, background=colours["bg-base"])
         self.text = tk.Text(
             self, wrap="word", state="disabled", relief="flat", borderwidth=0, highlightthickness=0,
-            width=1, height=1, padx=0, pady=0, font=theme.font(MONO, 12), cursor="arrow",
-            spacing1=theme.px(2), spacing3=theme.px(2), takefocus=False,
-            background=colours["bg-sunken"], foreground=colours["text-secondary"],
+            width=1, height=1, padx=0, pady=0, font=theme.font(TEXT, 13), cursor="arrow",
+            # Above and below a line together make what is between the rows of a wrapped
+            # one, so that all rows are equally far apart. See whole_rows().
+            spacing1=theme.px(3), spacing2=theme.px(6), spacing3=theme.px(3), takefocus=False,
+            background=colours["bg-base"], foreground=colours["text-secondary"],
             selectbackground=colours["bg-overlay"], selectforeground=colours["text-primary"],
             inactiveselectbackground=colours["bg-overlay"], yscrollcommand=self._on_scroll,
         )
         self.text.pack(side="left", fill="both", expand=True)
         # Wrapped lines start under the message, not under the time.
-        self.text.tag_configure("line", lmargin2=theme.font(MONO, 12).measure("00:00:00  "))
+        self.text.tag_configure("line", lmargin2=theme.font(TEXT, 13).measure("00:00:00" + self._GAP))
+        self._row = theme.font(TEXT, 13).metrics("linespace") + theme.px(6)
         self.text.tag_configure("time", foreground=colours["text-muted"])
-        self._rail = tk.Frame(self, width=theme.px(5), background=colours["bg-sunken"], cursor="arrow")
+        self._rail = tk.Frame(self, width=theme.px(5), background=colours["bg-base"], cursor="arrow")
         self._rail.pack(side="right", fill="y", padx=(theme.px(6), 0))
         self._thumb = tk.Frame(self._rail, background=colours["bg-overlay"])
         self._grab = 0  # where on the thumb it was grabbed
         self._thumb.bind("<ButtonPress-1>", lambda e: setattr(self, "_grab", e.y))
         self._thumb.bind("<B1-Motion>", self._on_drag)
+
+    def whole_rows(self, height: int) -> int:
+        """Return the most of height (real pixels) that whole rows fill, so that none is cut in half."""
+        return max(1, height // self._row) * self._row
 
     def _on_scroll(self, first: str, last: str) -> None:
         """Show which part is in view; hide the bar when everything is."""
@@ -492,7 +496,7 @@ class LogView(tk.Frame):
         self.text.configure(state="normal")
         # The line break goes in front, or an empty line would sit at the end.
         start = "\n" if self.text.get("1.0", "1.1").strip() else ""
-        self.text.insert("end", start + time, ("line", "time"), f"  {message}", "line")
+        self.text.insert("end", start + time, ("line", "time"), self._GAP + message, "line")
         self.text.delete("1.0", f"end - {self._MAX_LINES} lines")
         self.text.configure(state="disabled")
         if at_end:

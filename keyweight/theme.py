@@ -1,8 +1,8 @@
 """
 The look: colours, fonts and pictures, from assets/.
 
-The pictures are Jade Obsidian v3's own (palette, keys, the flat sky behind a
-tool), drawn ahead of time by art/build.mjs because Tk can't draw smooth round
+The pictures are Jade Obsidian v4's own (palette, buttons, the flat sky behind
+an app), drawn ahead of time by art/build.mjs because Tk can't draw smooth round
 corners or small stars. Showing a picture costs next to nothing, so the window
 is as light as plain Tk.
 """
@@ -25,8 +25,8 @@ ASSETS = os.path.join(
 # Faces, as family names. Tk only knows normal and bold, so each is its own family.
 TEXT = "Keyweight Text"
 MEDIUM = "Keyweight Text Medium"
+SEMIBOLD = "Keyweight Text Semibold"
 DISPLAY = "Keyweight Display"
-MONO = "Keyweight Mono"
 ENGRAVED = "Keyweight Engraved"
 
 
@@ -73,10 +73,9 @@ class Theme:
         _add_fonts()
         known = set(tkfont.families(root))
         plain = tkfont.nametofont("TkDefaultFont", root).actual("family")
-        fixed = tkfont.nametofont("TkFixedFont", root).actual("family")
         self._families = {
-            face: face if face in known else fixed if face == MONO else plain
-            for face in (TEXT, MEDIUM, DISPLAY, MONO, ENGRAVED)
+            face: face if face in known else plain
+            for face in (TEXT, MEDIUM, SEMIBOLD, DISPLAY, ENGRAVED)
         }
         self._fonts: dict[tuple[str, int], tkfont.Font] = {}
 
@@ -103,7 +102,7 @@ class Theme:
         return self.font(face, size).measure(text) / self.scale
 
     def margin(self, name: str) -> int:
-        """Return the room a picture leaves around the control for its shadow."""
+        """Return the room a picture leaves around the control for what reaches outside it."""
         return self._sprites[name][4]
 
     def picture(self, name: str, width: Optional[float] = None) -> tk.PhotoImage:

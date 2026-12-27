@@ -1,59 +1,51 @@
-/* What the kit has no class for, drawn from its tokens. The keycap and the weight are the ones on v3's Keyweight page
-   (demos/keyweight/keyweight.css), at one size. build.mjs places each class below once on the sheet. */
+/* The window's pieces as pictures: Jade Obsidian v4's own classes, and what it has none for, from its tokens. build.mjs
+   places each class below once on the sheet. */
 html, body { margin: 0; background: transparent; }
 *, *::before, *::after { transition: none !important; animation: none !important; }
-.sheet > * { position: absolute; box-sizing: border-box; min-width: 0; padding: 0; }
+.sheet > * { position: absolute; box-sizing: border-box; min-width: 0; min-height: 0; padding: 0; }
 
-/* The kit's hover and pressed looks, which a picture can't have by itself. */
-.btn-secondary.hover { background: var(--bg-overlay); }
-.btn-secondary.down { background: var(--bg-raised); box-shadow: var(--shadow-xs); }
-.btn-secondary.on { border-color: var(--border-accent); }
-.btn-ghost.hover { background: var(--bg-raised); }
-.btn-ghost.down { background: var(--bg-surface); }
-.input.focus { border-color: var(--accent-light); box-shadow: var(--shadow-inset), 0 0 0 3px var(--accent-faint); }
-.input.off { background: var(--bg-surface); border-color: var(--border-default); box-shadow: none; }
-.ring, .ring-seg, .ring-thumb { outline: var(--focus-line); outline-offset: 1px; border-radius: var(--radius-md); }
-.ring-seg { border-radius: var(--radius-lg); } .ring-thumb { border-radius: 50%; }
+/* What a picture can't have by itself: the kit's hover, and its focus line on a control and on the slider's thumb. */
+.btn.hover { background: var(--bg-hover); } .btn.main.hover { background: var(--accent-light); } .btn.quiet.hover { background: var(--bg-raised); }
+.ring, .ring-thumb { outline: 2px solid var(--accent-light); outline-offset: 3px; border-radius: var(--r); }
 
-.key { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
-.track { background: var(--bg-sunken); border-radius: 3px; box-shadow: var(--shadow-inset); }
-.fill { background: var(--accent-dim); border-radius: 3px; }
-.thumb { background: var(--text-primary); border-radius: 50%; box-shadow: var(--shadow-md); }
-.track.off, .fill.off, .thumb.off { opacity: 0.45; }
-.chip { background: var(--bg-elevated); border: 1px solid var(--border-default); border-bottom-color: var(--border-strong); border-radius: var(--radius-sm); }
-.chip.wait { background: var(--accent-faint); border-color: var(--border-accent); }
+/* The kit's .seg is a well with a filled key in it, and its slider a track with a thumb: here each part is a picture. */
+.well { background: var(--bg-sunken); border-radius: var(--r); } .picked { background: var(--bg-overlay); border-radius: var(--r); }
+.box { border-radius: var(--r-field); }
+.track { background: var(--bg-overlay); border-radius: var(--r); } .thumb { background: var(--accent-light); border-radius: 50%; } .thumb.off { background: var(--text-faint); }
+
+/* A key by its name. Square where a button is round, so that nobody presses it. */
+.chip { background: var(--bg-elevated); border-radius: 9px; } .chip.wait { background: var(--accent-soft); } .chip.small { background: var(--bg-raised); border-radius: 7px; }
 
 /* The mark of a state (stateMark in build.mjs). */
 .state svg { display: block; width: 100%; height: 100%; fill: currentColor; } .state .line { fill: none; stroke: currentColor; }
 
-/* A held keycap: one line of the accent says that it's down. */
-.cap { background: var(--bg-elevated); border: 1px solid var(--accent-light); border-radius: 9px; }
-/* The weight, one plain colour with a turned ring and a slot, from in the air (0) to down (4). */
+/* A held keycap, with a weight on it: the weight is what says that it's down. Its grey is v3's metal, which v4 has no
+   token for. Not the accent: a row of amber weights was too much yellow. */
+.cap { background: var(--bg-elevated); border-radius: 18px; }
 .weight { border-radius: 50%;
+  --metal: #b9b2a4; --metal-deep: #5a544a;
   background: linear-gradient(var(--metal-deep), var(--metal-deep)) 50% 0 / 10% 27% no-repeat,
-    radial-gradient(circle, transparent 0 57%, color-mix(in srgb, var(--metal-deep) 55%, var(--metal-mid)) 58% 60.5%, transparent 61.5%),
-    var(--metal-mid); }
+    radial-gradient(circle, transparent 0 57%, color-mix(in srgb, var(--metal-deep) 55%, var(--metal)) 58% 60.5%, transparent 61.5%),
+    var(--metal); }
+/* From in the air (0) to down (4). */
 .drop-0 { transform: scale(1.72); opacity: 0.3; } .drop-1 { transform: scale(1.5); opacity: 0.65; } .drop-2 { transform: scale(1.28); } .drop-3 { transform: scale(1.1); }
 
 /* The tag over a game; the program puts the state's mark on it. No shadow or see-through edge: its window is cut to this outline. */
-.hud { background: var(--bg-overlay); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--bg-overlay)); border-radius: 17px; }
-.hud.layout { background: var(--accent-deep); border: 1px solid var(--accent-light); }
+.hud { background: var(--bg-elevated); border-radius: var(--r); } .hud.layout { background: var(--accent); }
 
 .mark { color: var(--accent-light); } .mark svg { display: block; width: 100%; height: 100%; }
 
-/* The sky (sky.mjs): quiet stars, fainter behind the columns, and what a hold lights. */
-.stars { position: absolute; left: 0; top: 0; fill: var(--text-primary); } .stars path { fill: none; stroke: var(--text-primary); stroke-width: 0.6; }
-.stars .near { opacity: 0.13; } .stars .far { opacity: 0.05; } .stars .speck { opacity: 0.2; } .stars .star { opacity: 0.55; } .stars.behind { opacity: 0.2; }
-.lit { display: block; fill: var(--accent-light); } .lit path { fill: none; stroke: var(--accent); stroke-width: 0.7; opacity: 0.55; } .lit .halo { opacity: 0.14; }
+/* The sky (sky.mjs), as bright as the kit's flat one, and what a hold lights. */
+.stars { position: absolute; left: 0; top: 0; fill: var(--text-primary); } .stars path { fill: none; stroke: var(--text-primary); stroke-width: 1; }
+.stars .near { opacity: 0.085; } .stars .far { opacity: 0.022; } .stars .speck { opacity: 0.25; } .stars .star { opacity: 0.6; }
+.lit { display: block; fill: var(--accent-light); } .lit path { fill: none; stroke: var(--accent-light); stroke-width: 1.2; opacity: 0.45; } .lit .halo { opacity: 0.17; }
 .lit-1 { opacity: 0.25; } .lit-2 { opacity: 0.5; } .lit-3 { opacity: 0.75; }
 
-/* The window's columns: they touch, at one hairline. */
-.frame-side, .frame-top, .frame-log, .well { position: absolute; box-sizing: border-box; }
-.frame-side, .frame-top, .frame-log { background: var(--bg-surface); }
-.frame-side { border-right: var(--line); } .frame-top { border-bottom: var(--line); } .frame-log { border-top: var(--line); }
-.rule { position: absolute; left: 0; height: 0; border-top: var(--line); }
-.well { background: var(--bg-sunken); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-inset); }
+/* The window's columns: they touch at one line, and the sky shows through them. */
+.frame-side, .frame-top, .frame-log { position: absolute; box-sizing: border-box; background: var(--pane); }
+.frame-side { background: var(--side); border-right: var(--rule); } .frame-top { border-bottom: var(--rule); } .frame-log { border-top: var(--rule); }
+.rule { position: absolute; left: 0; height: 0; border-top: var(--rule); }
 
 .icon-tile { display: grid; place-items: center; color: var(--accent-light); border-radius: calc(var(--s) * 0.22); overflow: hidden;
-  background: var(--bg-base); box-shadow: inset 0 0 0 calc(var(--s) * 0.012) var(--border-default); }
+  background: var(--bg-base); box-shadow: inset 0 0 0 calc(var(--s) * 0.012) var(--bg-overlay); }
 .icon-tile svg { width: 84%; height: 84%; }

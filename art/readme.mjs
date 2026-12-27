@@ -4,7 +4,8 @@
  *   node art/readme.mjs <folder with photos of the window> <folder to write to>
  *
  * Needs what build.mjs needs. The window in the demo is the real program, photographed; the keys beside it, the sky and
- * the lettering are the template's. Both end up in docs/images as WebP.
+ * the lettering are from the template's third version, whose Keyweight page has a keyboard, as flat as the window
+ * (data-kind="tool") and with the window's flat weight. Both end up in docs/images as WebP.
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -13,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.dirname(HERE);
-const KIT = process.env.KIT ?? path.join(REPO, "../crolfes-webtemplate/jade-obsidian-v3"), [, , SHOTS, FRAMES] = process.argv;
+const KIT = path.join(process.env.TEMPLATE ?? path.join(REPO, "../crolfes-webtemplate"), "jade-obsidian-v3"), [, , SHOTS, FRAMES] = process.argv;
 const { chromium } = createRequire(path.join(process.env.NODE_MODULES ?? path.join(HERE, "node_modules"), "x.js"))("playwright");
 
 /** A piece of the keyboard: rows of [text, width in keys, name, extra class]. */
@@ -29,8 +30,11 @@ const CSS = `
   .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .stage .kw-board { width: calc(var(--u) * 5.55); overflow: hidden; padding: calc(var(--u) * .16); } .kw-key::after { transition: none; }
   .kw-key.held::after { opacity: 1 !important; transform: scale(var(--drop, 1)) !important; }
+  .kw-board { border: 0; border-radius: 24px; box-shadow: none; background: var(--bg-sunken); } .kw-key::before, .kw-key.down::before, .kw-key.held::before { box-shadow: inset 0 calc(var(--u) * -0.05) 0 var(--bg-surface); } .kw-key.down::before { box-shadow: none; }
+  .kw-key.trigger.down::before { background: #3e2905; } .kw-key.held b { color: var(--bg-base); } /* v4's --accent-soft */
+  .kw-key::after { box-shadow: none; background: linear-gradient(var(--metal-deep), var(--metal-deep)) 50% 0 / 10% 27% no-repeat, radial-gradient(circle, transparent 0 57%, color-mix(in srgb, var(--metal-deep) 55%, var(--metal-mid)) 58% 60.5%, transparent 61.5%), var(--metal-mid); } /* .weight in art.css */
   .libra { position: absolute; } .libra svg { display: block; width: 100%; height: 100%; translate: none; } .word { position: absolute; }`;
-const page_ = (css) => `<!doctype html><html data-palette="amber"><meta charset="utf-8">${["tokens", "components", "shell", "demos/keyweight/keyweight"].map((n) => `<link rel="stylesheet" href="/${n}.css">`).join("")}<style>${css}</style><body class="kw"></body></html>`;
+const page_ = (css) => `<!doctype html><html data-kind="tool" data-palette="amber"><meta charset="utf-8">${["tokens", "components", "shell", "demos/keyweight/keyweight"].map((n) => `<link rel="stylesheet" href="/${n}.css">`).join("")}<style>${css}</style><body class="kw"></body></html>`;
 
 /** Serve the template, and the photos under /shots/. */
 function serve() {
@@ -80,11 +84,11 @@ const SCENES = [
   ["Let go. It stays down", [], true, "held.png", 2300],
   ["Press it again to stop", ["w"], false, "up", 620], ["Press it again to stop", [], false, "idle.png", 1300],
 ];
-const demo = await stage(1160, 520, `
-  <div class="word" id="n" style="left:40px;top:62px;font:600 15px/1 var(--font-mono);color:var(--accent-light)"></div>
+const demo = await stage(1200, 520, `
+  <div class="word" id="n" style="left:40px;top:62px;font:600 15px/1 var(--font-sans);color:var(--accent-light)"></div>
   <div class="word" id="say" style="left:40px;top:90px;width:300px;font:700 30px/1.15 var(--font-display);letter-spacing:-.03em"></div>
   <div style="position:absolute;left:40px;top:216px">${board(52)}</div>
-  <img id="shot" src="/shots/idle.png" style="position:absolute;left:372px;top:20px;width:760px;height:480px;border-radius:8px;box-shadow:0 0 0 1px var(--border-default), var(--shadow-xl)">`, 1);
+  <img id="shot" src="/shots/idle.png" style="position:absolute;left:372px;top:20px;width:800px;height:480px;border-radius:8px;box-shadow:0 0 0 1px var(--border-default)">`, 1);
 const list = [];
 let step = 0, before = "";
 for (const [text, keys, held, photo, ms] of SCENES) {

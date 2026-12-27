@@ -1,8 +1,8 @@
 """
 Main GUI control panel for the key-holding automation tool.
 
-One small window: the settings on the left, what is held on the right under
-the night sky, and the event log below it. It owns the program's only Tk
+One small window: the settings on the left, what is held on the right among
+the stars, and the event log below it. It owns the program's only Tk
 interpreter; the overlay is a second window of it. How things look is in
 theme.py and widgets.py.
 """
@@ -77,7 +77,7 @@ class ControlPanel:
         self._show_state()
 
         self._root.bind("<ButtonPress-1>", self._on_click)
-        desktop.style_frame(self._root, self._theme.colours["bg-surface"])
+        desktop.style_frame(self._root, self._theme.colours["bg-base"])
         self._root.deiconify()
         self.log("Keyweight started")
 
@@ -85,16 +85,16 @@ class ControlPanel:
         """Create the background, the settings column, the top bar and the log."""
         theme, px, layout = self._theme, self._theme.px, self._theme.layout
         width, height, side = layout["width"], layout["height"], layout["side"]
-        left, right = 20, side - 20  # the settings column's inside
+        left, right = 24, side - 24  # the settings column's inside
 
         self._canvas = canvas = tk.Canvas(
             self._root, width=px(width), height=px(height), highlightthickness=0,
-            borderwidth=0, background=theme.colours["bg-surface"],
+            borderwidth=0, background=theme.colours["bg-base"],
         )
         canvas.pack()
         self._root.resizable(False, False)
         canvas.create_image(0, 0, image=theme.sky, anchor="nw")
-        self._mark = StateMark(canvas, theme, side + 20, 18)
+        self._mark = StateMark(canvas, theme, side + 24, 24)
         self._weight_motion = Motion(canvas)
         self._light_motion = Motion(canvas)
         self._light = 0  # how far the stars are lit, 0 to _LIGHT_FRAMES
@@ -103,55 +103,57 @@ class ControlPanel:
         self._lit_item = canvas.create_image(px(lit_x), px(lit_y), anchor="nw")
 
         canvas.create_image(px(left - 1), px(18), image=theme.picture("mark"), anchor="nw")
-        self._write("Keyweight", left + 36, 32, "text-primary", DISPLAY, 18)
+        self._write("Keyweight", left + 36, 32, "text-primary", DISPLAY, 19)
 
-        self._write("Trigger", left, 96, "text-primary")
+        self._write("Trigger", left, 98, "text-primary")
         self._capture_button = Button(canvas, theme, "Change", self._toggle_capture)
 
         self._mode_var = tk.StringVar(canvas, "continuous")
-        self._write("Mode", left, 159, "text-primary")
+        self._write("Mode", left, 166, "text-primary")
         self._mode_seg = Segmented(
             canvas, theme, [("continuous", "Continuous"), ("strobe", "Strobe")],
             self._mode_var, self._on_mode_changed,
         )
-        self._mode_seg.place_at(right - self._mode_seg.width, 142)
+        self._mode_seg.place_at(right - self._mode_seg.width, 146)
 
         self._delay_var = tk.StringVar(canvas, "50")
         self._delay_texts = [
-            self._write("Strobe delay", left, 206, "text-muted"),
-            self._write("ms", right, 206, "text-muted", anchor="e"),
+            self._write("Strobe delay", left, 214, "text-muted"),
+            self._write("ms", right, 214, "text-muted", anchor="e"),
         ]
-        self._delay_entry = NumberEntry(canvas, theme, 58, self._delay_var)
-        self._delay_entry.place_at(right - 82, 192)
+        self._delay_entry = NumberEntry(canvas, theme, 72, self._delay_var)
+        self._delay_entry.place_at(right - 100, 194)
         self._delay_slider = Slider(
             canvas, theme, right - left, _DELAY_LOW, _DELAY_HIGH, 5,
             lambda delay: self._delay_var.set(str(delay)),
         )
-        self._delay_slider.place_at(left, 228)
+        self._delay_slider.place_at(left, 246)
         self._delay_slider.set(50)
         self._delay_var.trace_add("write", self._on_delay_changed)
         self._enable_delay()
 
-        self._write("Overlay", left, 294, "text-primary")
+        self._write("Overlay", left, 318, "text-primary")
         self._layout_button = Button(canvas, theme, "Edit layout", self._toggle_layout)
         self._place_layout_button()
         self._layout_text = canvas.create_text(
-            px(left), px(320), anchor="nw", width=px(right - left),
-            font=theme.font(TEXT, 12), fill=theme.colours["text-muted"],
+            px(left), px(348), anchor="nw", width=px(right - left),
+            font=theme.font(TEXT, 13), fill=theme.colours["text-muted"],
         )
         self._show_layout()
 
-        exit_button = Button(canvas, theme, "Exit", self.shutdown, ghost=True)
-        exit_button.place_at(width - 82 - exit_button.width, 12)
-        q_width = self._kbd("Q", width - 20, 26)
-        self._kbd("Esc", width - 24 - q_width, 26)
+        q_width = self._kbd("Q", width - 24, 32)
+        esc_width = self._kbd("Esc", width - 28 - q_width, 32)
+        exit_button = Button(canvas, theme, "Exit", self.shutdown, quiet=True)
+        # Its focus ring needs the room before the keys.
+        exit_button.place_at(width - 28 - q_width - esc_width - exit_button.pad - exit_button.width, 12)
 
-        self._write("Event log", side + 20, 332, "text-primary")
-        clear_button = Button(canvas, theme, "Clear", self._clear_log, ghost=True)
-        clear_button.place_at(width - 20 - clear_button.width, 318)
-        x, y, w, h = layout["well"]
+        self._write("Event log", side + 24, 352, "text-primary")
+        clear_button = Button(canvas, theme, "Clear", self._clear_log, quiet=True)
+        clear_button.place_at(width - 10 - clear_button.width, 332)  # its word ends where the log does
+        x, y, w, h = layout["lines"]
         self._log = LogView(canvas, theme)
-        self._log.place(x=px(x + 12), y=px(y + 8), width=px(w - 20), height=px(h - 16))
+        rows = self._log.whole_rows(px(h))
+        self._log.place(x=px(x), y=px(y), width=px(w), height=rows)
 
         # Tab goes in the order they are read, not the order they were made.
         order = [self._capture_button, self._mode_seg, self._delay_entry, self._delay_slider,
@@ -170,7 +172,7 @@ class ControlPanel:
         (event.widget if typing else self._root).focus_set()
 
     def _write(self, text: str, x: float, y: float, colour: str, face: str = MEDIUM,
-               size: int = 13, anchor: str = "w", tag: Union[str, tuple] = "") -> int:
+               size: int = 14, anchor: str = "w", tag: Union[str, tuple] = "") -> int:
         """Write text on the background, y being its middle. Returns the canvas item."""
         return self._canvas.create_text(
             self._theme.px(x), self._theme.px(y), text=text, anchor=anchor, tags=tag,
@@ -180,8 +182,8 @@ class ControlPanel:
     def _chip(self, text: str, x: float, y: float, tag: str, waiting: bool = False) -> float:
         """Draw a small keycap with its middle left at (x, y). Returns its width."""
         theme = self._theme
-        size = 12 if len(text) > 1 else 14
-        width = max(28, round(theme.measure(MEDIUM, size, text)) + 16)
+        size = 13 if len(text) > 1 else 14
+        width = max(28, round(theme.measure(MEDIUM, size, text)) + 18)
         name = "chip-wait" if waiting else "chip"
         margin = theme.margin(name)
         self._canvas.create_image(
@@ -194,12 +196,12 @@ class ControlPanel:
     def _kbd(self, text: str, right: float, y: float) -> float:
         """Draw a key of a shortcut, quieter than _chip(), ending at right. Returns its width."""
         theme = self._theme
-        width, margin = round(theme.measure(MEDIUM, 11, text)) + 12, theme.margin("kbd")
+        width, margin = max(22, round(theme.measure(MEDIUM, 12, text)) + 12), theme.margin("kbd")
         self._canvas.create_image(
-            theme.px(right - width - margin), theme.px(y - 10 - margin), anchor="nw",
+            theme.px(right - width - margin), theme.px(y - 11 - margin), anchor="nw",
             image=theme.picture("kbd", width),
         )
-        self._write(text, right - width / 2, y, "text-secondary", MEDIUM, 11, "center")
+        self._write(text, right - width / 2, y, "text-secondary", MEDIUM, 12, "center")
         return width
 
     def _flow(self, parts: list[Union[str, list[str]]], x: float, y: float, colour: str,
@@ -218,8 +220,8 @@ class ControlPanel:
         def width_of(word: Union[str, list[str]]) -> float:
             """Return how wide a word or a keycap will be."""
             if isinstance(word, list):
-                chip = 12 if len(word[0]) > 1 else 14
-                return max(28, round(theme.measure(MEDIUM, chip, word[0])) + 16) + 4
+                chip = 13 if len(word[0]) > 1 else 14
+                return max(28, round(theme.measure(MEDIUM, chip, word[0])) + 18) + 4
             return theme.measure(face, size, word)
 
         at = x
@@ -275,19 +277,19 @@ class ControlPanel:
 
     def _show_trigger(self) -> None:
         """Update the trigger row for the current key and capture state."""
-        self._capture_button.set("Cancel" if self._capturing else "Change", on=self._capturing)
-        right = self._theme.layout["side"] - 20 - self._capture_button.width
-        self._capture_button.place_at(right, 82)
+        self._capture_button.set("Cancel" if self._capturing else "Change")
+        right = self._theme.layout["side"] - 24 - self._capture_button.width
+        self._capture_button.place_at(right, 78)
         self._canvas.delete("trigger")
         text = "Press a key" if self._capturing else key_label(self._trigger_key)
         # Drawn twice: a canvas has no way to say "ends at x", and the first says how wide it is.
-        width = self._chip(text, 0, 96, "trigger", self._capturing)
+        width = self._chip(text, 0, 98, "trigger", self._capturing)
         self._canvas.move("trigger", self._theme.px(right - 8 - width), 0)
 
     def _toggle_layout(self) -> None:
         """Handle the Edit layout/Done button: let the overlay be dragged or not."""
         self._editing_layout = not self._editing_layout
-        self._layout_button.set("Done" if self._editing_layout else "Edit layout", on=self._editing_layout)
+        self._layout_button.set("Done" if self._editing_layout else "Edit layout", main=self._editing_layout)
         self._place_layout_button()
         self._show_layout()
         if self._layout_callback:
@@ -295,7 +297,7 @@ class ControlPanel:
 
     def _place_layout_button(self) -> None:
         """Keep the button's right edge where it is when its text changes."""
-        self._layout_button.place_at(self._theme.layout["side"] - 20 - self._layout_button.width, 280)
+        self._layout_button.place_at(self._theme.layout["side"] - 24 - self._layout_button.width, 298)
 
     def _show_layout(self) -> None:
         """Say what the overlay is, or how to move it."""
@@ -341,7 +343,7 @@ class ControlPanel:
         """Update the top bar and the open sky from the hold state and keyboard count."""
         self._canvas.delete("stage")
         self._weight_motion.stop()
-        x, state = self._theme.layout["side"] + 28, self._app_state
+        x, state = self._theme.layout["side"] + 24, self._app_state
         if self._problem:
             self._name_state("bad", "Not working")
             self._message(x, *self._problem)
@@ -349,10 +351,10 @@ class ControlPanel:
             strobe, tags = state.mode == "strobe", ("stage", "held")
             self._name_state("tap" if strobe else "hold", "Strobing" if strobe else "Holding")
             self._write(f"Tapping every {state.delay_ms} ms" if strobe else "Held down",
-                        x, 92, "text-primary", DISPLAY, 22, tag=tags)
-            bottom = self._draw_caps(sort_keys(state.held_keys), x, 118)
+                        x, 92, "text-primary", DISPLAY, 24, tag=tags)
+            bottom = self._draw_caps(sort_keys(state.held_keys), x, 120)
             again = "Press it again" if len(state.held_keys) == 1 else "Press any of them again"
-            self._write(f"{again} to let go.", x, bottom + 26, "text-secondary", TEXT, 14, tag=tags)
+            self._write(f"{again} to let go.", x, bottom + 26, "text-secondary", TEXT, 15, tag=tags)
             # In the middle of the open sky, whether there are one or two rows.
             layout = self._theme.layout
             down = (layout["top"] + layout["log"]) / 2 - (92 + bottom + 26) / 2
@@ -362,21 +364,21 @@ class ControlPanel:
             self._message(x, "No keyboard to use", desktop.NO_KEYBOARD)
         else:
             self._name_state("ready", "Ready" if self._keyboard_count else "Starting")
-            self._write("Nothing held", x, 146, "text-primary", DISPLAY, 22, tag="stage")
+            self._write("Nothing held", x, 156, "text-primary", DISPLAY, 24, tag="stage")
             self._flow(["Hold any keys, tap", [key_label(self._trigger_key)], "and let go. "
                         "They stay down until you press one of them again."],
-                       x, 184, "text-secondary", TEXT, 14, "stage", width=280)
+                       x, 196, "text-secondary", TEXT, 15, "stage", width=300)
 
     def _name_state(self, kind: str, text: str) -> None:
         """Show the state in the top bar: its mark (see StateMark), and a word or two."""
         self._mark.show(kind)
         # The word is plain text: only the mark has a colour.
-        self._write(text, self._theme.layout["side"] + 44, 26, "text-primary", MEDIUM, 14, tag="stage")
+        self._write(text, self._theme.layout["side"] + 50, 32, "text-primary", MEDIUM, 15, tag="stage")
 
     def _message(self, x: float, title: str, advice: str) -> None:
         """Write a title and what to do about it on the open sky."""
-        self._write(title, x, 140, "text-primary", DISPLAY, 22, tag="stage")
-        self._flow([advice], x, 172, "text-secondary", TEXT, 14, "stage", width=280)
+        self._write(title, x, 150, "text-primary", DISPLAY, 24, tag="stage")
+        self._flow([advice], x, 188, "text-secondary", TEXT, 15, "stage", width=300)
 
     def _draw_caps(self, names: list[str], x: float, y: float) -> float:
         """
@@ -387,10 +389,10 @@ class ControlPanel:
         bottom of the last row.
         """
         theme, canvas, px = self._theme, self._canvas, self._theme.px
-        cap, gap, limit = 64, 10, theme.layout["width"] - 20
+        cap, gap, limit = 64, 10, theme.layout["width"] - 24
         tags = ("stage", "held")
         margin, weight_margin = theme.margin("cap"), theme.margin("weight-0")
-        engraved = theme.colours["bg-sunken"]
+        engraved = theme.colours["bg-base"]
         weights: list[int] = []
         at, rows = x, 1
         for i, name in enumerate(names):

@@ -63,4 +63,4 @@ The [how-to](docs/how-to.md) covers the rest: walking and sprinting hands-free, 
 
 ## License
 
-[MIT](LICENSE). The fonts in the window are Red Hat Text, Display and Mono, and Routed Gothic, cut down and renamed as their [SIL Open Font License](keyweight/assets/fonts) asks. On Linux it uses [python-evdev](https://github.com/gvalkov/python-evdev).
+[MIT](LICENSE). The fonts in the window are Red Hat Text and Display, and Routed Gothic, cut down and renamed as their [SIL Open Font License](keyweight/assets/fonts) asks. On Linux it uses [python-evdev](https://github.com/gvalkov/python-evdev).
